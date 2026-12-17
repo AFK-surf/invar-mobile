@@ -1,10 +1,10 @@
 {
   "deltas": {
-    "b7fb3e192fbe": {
-      "u": "./deltas/b7fb3e192fbe-88fcff5eb781.delta",
-      "gz": "./deltas/b7fb3e192fbe-88fcff5eb781.delta.gzb",
-      "b": 249202,
-      "gzB": 248385
+    "88fcff5eb781": {
+      "u": "./deltas/88fcff5eb781-5cea3ac42d2c.delta",
+      "gz": "./deltas/88fcff5eb781-5cea3ac42d2c.delta.gzb",
+      "b": 154636,
+      "gzB": 153238
     }
   },
   "host": {
@@ -36,12 +36,12 @@
     "h": "1ce2427fc867"
   },
   "wasm": {
-    "u": "./mobile_playground.88fcff5eb781.wasm",
-    "gz": "./mobile_playground.88fcff5eb781.wasm.gzb",
-    "b": 6623323,
-    "gzB": 2405000,
-    "h": "88fcff5eb781",
-    "sha": "88fcff5eb78141cb9d41483d3a166487ef01dfa6514a04d84c425542afddfdbd"
+    "u": "./mobile_playground.5cea3ac42d2c.wasm",
+    "gz": "./mobile_playground.5cea3ac42d2c.wasm.gzb",
+    "b": 6622336,
+    "gzB": 2404588,
+    "h": "5cea3ac42d2c",
+    "sha": "5cea3ac42d2c131181d1ce838362a457c0278d3f1b2f67e079563daa415f761a"
   },
   "deltaMod": {
     "u": "./wasm_delta.d3ed9c44e25e.mjs",
