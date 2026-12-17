@@ -101,7 +101,7 @@ test "m_photo_stack: the first photograph square as wide as the cover, each behi
   let w = 353.0
   debug_assert(front.image == Some(("g/0.jpg", "", mobile_tokens::thumb_most_px)), "the first in front")
   debug_assert(m_photo_stack_test_near(front.x, 20.0) && m_photo_stack_test_near(front.w, w) && m_photo_stack_test_near(front.h, w), "square, on the words' column: \{front.x} \{front.w}x\{front.h}")
-  debug_assert(front.radius == 12.0 && back1.radius == 12.0 && back2.radius == 12.0, "12 round (thumb_r)")
+  debug_assert(front.radius == mobile_tokens::thumb_r && back1.radius == mobile_tokens::thumb_r && back2.radius == mobile_tokens::thumb_r, "thumb_r round")
   debug_assert(m_photo_stack_test_near(back1.x, 28.0) && m_photo_stack_test_near(back1.w, w - 16.0) && m_photo_stack_test_near(back1.y, front.y - 8.0), "one behind: 8 in, 8 higher")
   debug_assert(m_photo_stack_test_near(back2.x, 36.0) && m_photo_stack_test_near(back2.w, w - 32.0) && m_photo_stack_test_near(back2.y, front.y - 16.0), "two behind: 16 in, 16 higher")
   let th = mobile_tokens::Theme::light()

@@ -31,12 +31,13 @@ Rules for anyone (person or agent) changing this repository. Keep them true in w
 - No web idioms (CATALOG.md, "Never"): no select dropdowns, no in-place disclosure instead of a push, no bordered inputs or boxes in boxes, nothing only hover reaches (a `Tooltip` repeats what a control already says), no nested vertical scrolling, no checkbox instead of a confirmation, no hit target under 44pt / 48dp, no `·`-joined metadata, no full-width bars, rules or color strips.
 - Text: HIG text styles only, weights 400 / 500 / 600 / 700, nothing under 12pt.
 - Corners are concentric: inner radius = outer radius - inset.
-- Corners come from one ladder (`mobile_tokens/src/metrics.pion`): `r_sheet` 38 floating off the screen's edges (sheet,
-  dialog, alert), `r_l` 24 cards and what pops over (wells, menu, popover, carousel cards), `r_m` 16 a control's box
-  (fields, choice tiles, media and action tiles), `r_s` 12 compact (thumbnails), `r_xs` 6 small marks, a capsule for
-  what is pressed or chosen (buttons, chips, segments, the tab bar, toasts). These are steps of the `Radius` ladder
-  (`r_xs` `Sm`, `r_s` `Xl`, `r_m` `X2l`, `r_l` `X4l`, a capsule `Full`); a corner no role names takes a step of it. What
-  stands inside one takes `concentric(outer, inset)` (`Radius::inner`). No radius written as a number in a component.
+- Corners come from one ladder (`mobile_tokens/src/metrics.pion`): `r_sheet` 20 for sheets, dialogs and alerts (flush
+  phone sheet top corners 20, foot 0; wide sheet and dialog 20 all round), `r_l` 14 cards and what pops over (wells,
+  menu, popover, carousel cards), `r_m` 10 a control's box (fields, choice tiles, media and action tiles), `r_s` 6
+  compact (thumbnails), `r_xs` 4 small marks, a capsule for what is pressed or chosen (buttons, chips, segments, the
+  tab bar, toasts). These are steps of the `Radius` ladder (`r_xs` `Xs`, `r_s` `Sm`, `r_m` `Lg`, `r_l` `X2l`,
+  `r_sheet` `X4l`, a capsule `Full`); a corner no role names takes a step of it. What stands inside one takes
+  `concentric(outer, inset)` (`Radius::inner`). No radius written as a number in a component.
 - One visual language: a dialog's or an alert's head is its title at the start (Title 3, 600) and a 32pt round quiet ×
   at its end; a sheet's head is balanced, its quiet × at the start, its title centred, an accent ✓ at the end; fields
   are a soft solid fill with no border at rest; a chosen row shows an accent badge with a white tick, a chosen tile a

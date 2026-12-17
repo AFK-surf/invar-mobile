@@ -280,7 +280,7 @@ test "empty: a list's empty well is 80 tall, r24, its footnote ink2 line in its 
       empty_near(wl.h, 80.0, "well height")
       empty_near(wl.x, 16.0, "well start")
       empty_near(wl.w, 393.0 - 32.0, "well as wide as its holder")
-      empty_near(wl.radius, 24.0, "well radius")
+      empty_near(wl.radius, mobile_tokens::r_l, "well radius")
       let tx = empty_words_of(t, "No labels yet")
       empty_near(tx.words_look.size, 13.0, "footnote")
       debug_assert(tx.ink == th.ink2, "ink2")

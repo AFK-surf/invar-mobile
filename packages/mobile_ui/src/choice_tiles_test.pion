@@ -61,7 +61,7 @@ test "choice_tiles: tiles alike across the column 12 apart, the well grey with a
       let tw = (393.0 - 40.0 - 24.0) / 3.0
       for i, d in tiles {
         debug_assert(alert_test_near(d.x, 20.0 + i.to_double() * (tw + 12.0)) && alert_test_near(d.w, tw), "tile \{i}: \{d.x} \{d.w}")
-        debug_assert(d.h >= mobile_tokens::choice_tile_h - 0.01 && d.radius == 16.0, "96 tall at least, r16")
+        debug_assert(d.h >= mobile_tokens::choice_tile_h - 0.01 && d.radius == mobile_tokens::choice_tile_r, "96 tall at least, r_m")
       }
       let (rx, ry, rw, rh, ra) = choice_tiles_test_ring(t, th)
       debug_assert(ra == 1.0 && alert_test_near(rx, tiles[1].x) && alert_test_near(ry, tiles[1].y) && alert_test_near(rw, tw) && alert_test_near(rh, tiles[1].h), "the ring round Dark: \{rx} \{ry} \{rw} \{rh}")
@@ -108,7 +108,7 @@ test "choice_tiles: a press chooses, the ring sliding there on the host's frames
   let _ = t.frames(20)
   let mut washed = false
   for d in t.drawn() {
-    if d.radius == 16.0 && d.ground == mobile_tokens::over(th.well, th.press) {
+    if d.radius == mobile_tokens::choice_tile_r && d.ground == mobile_tokens::over(th.well, th.press) {
       washed = alert_test_near(d.w, tile.w) && alert_test_near(d.x, tile.x)
     }
   }

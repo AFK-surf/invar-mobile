@@ -96,7 +96,7 @@ test "search: a 44pt search_test_capsule of the well, r16, magnifier 20 ink2 16 
   search_test_near(cw, 393.0 - 40.0, "search_test_capsule fills its row at rest")
   for d in t.drawn() {
     if d.ground == th.well && (d.h - 44.0).abs() < 0.01 {
-      search_test_near(d.radius, 16.0, "search_test_capsule radius: a field's")
+      search_test_near(d.radius, mobile_tokens::field_r, "search_test_capsule radius: a field's")
       debug_assert(d.shadow.2 == 0L, "a well search_test_capsule casts no shadow")
     }
   }

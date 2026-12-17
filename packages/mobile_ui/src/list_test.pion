@@ -255,7 +255,7 @@ test "list: a grey group is well r24 16 in; rules of one pixel of sheet only bet
   let th = mobile_tokens::Theme::light()
   let mut well : Option[view::Drawn] = None
   for d in t.drawn() {
-    if d.ground == th.well && d.radius == 24.0 && well is None {
+    if d.ground == th.well && d.radius == mobile_tokens::r_l && well is None {
       well = Some(d)
     }
   }
@@ -1148,11 +1148,11 @@ test "list: a grey group stands group_x (16, 20 from 414 wide) from the screen's
               side = d.x
             }
           }
-          debug_assert(side == 8.0, "the card 8 in at \{w}: \{side}")
+          debug_assert(side == mobile_tokens::sheet_side_in(w), "the card side at \{w}: \{side}")
         }
         let mut well : Option[view::Drawn] = None
         for d in t.drawn() {
-          if d.ground == th.well && d.radius == 24.0 && d.w > 100.0 {
+          if d.ground == th.well && d.radius == mobile_tokens::r_l && d.w > 100.0 {
             well = Some(d)
           }
         }

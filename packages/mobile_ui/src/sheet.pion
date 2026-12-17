@@ -1,6 +1,6 @@
-///| The detached sheet (`SPEC.md` §2.9): `8pt` in from the screen's sides and foot, its top `38pt` round and its foot
-///| `47pt` (concentric with the display's corner), the theme's `sheet` ground (a rim in dark), a `36 × 5pt` grabber
-///| `6pt` under its top, over a scrim.
+///| The bottom sheet (`SPEC.md` §2.9): flush edge-to-edge and flush to the foot on a phone (`20pt` top corners, `0pt`
+///| foot), or a centred floating card (`sheet_most_w`, `20pt` all round, `8pt` off the foot) on a wide window; the
+///| theme's `sheet` ground (a rim in dark), a `36 × 5pt` grabber `6pt` under its top, over a scrim.
 ///|
 ///| One number moves it: its top, where it stands in the window. It rests at a detent (`Medium`: the window's middle;
 ///| `Large`: `8pt` under the status bar). Between its detents it grows and shrinks, its foot kept; under the lowest it
@@ -110,7 +110,7 @@ fn sheet_held_top(raw : Double, highest : Double, wh : Double) -> Double {
 ///| (its detents' tops), or none (it closes). A flick goes one detent on the way it went (down from the lowest: closed;
 ///| up from the highest: the highest); else the detent nearest where it would land at the sheet's deceleration, closed
 ///| where it is or would land `40%` of the lowest detent's height under it. `wh`: the window's height.
-fn sheet_settle(tops : Array[Double], top : Double, speed : Double, wh : Double) -> Option[Int] {
+fn sheet_settle(tops : Array[Double], top : Double, speed : Double, foot : Double) -> Option[Int] {
   let mut lowest = 0
   let mut highest = 0
   for i, t in tops {
@@ -136,7 +136,7 @@ fn sheet_settle(tops : Array[Double], top : Double, speed : Double, wh : Double)
     }
     return Some(above.unwrap_or(highest))
   }
-  let line = tops[lowest] + mobile_tokens::sheet_close_share * (wh - mobile_tokens::sheet_inset - tops[lowest])
+  let line = tops[lowest] + mobile_tokens::sheet_close_share * (foot - tops[lowest])
   if top >= line {
     return None
   }
@@ -237,9 +237,12 @@ pub fn Sheet(
     }
     let up = fn() { host.open.get() }
     layer.show(fn() { up() || kept.get() }, fn(s : view::View) -> Unit {
-      // (the layer's height and the status bar's, as last laid out: what every detent is worked out from)
-      let room : signals::Ref[(Double, Double)] = ui::ref_new(signals::untracked(fn() { (layer_size().1, mobile_tokens::safe_top(s)) }))
-      let foot = fn() { room.v.0 - mobile_tokens::sheet_inset }
+      // (the layer's height, the status bar's, and the layer's width, as last laid out: what every detent and foot inset is worked out from)
+      let room : signals::Ref[(Double, Double, Double)] = ui::ref_new(signals::untracked(fn() {
+        let (lw, lh) = layer_size()
+        (lh, mobile_tokens::safe_top(s), lw)
+      }))
+      let foot = fn() { room.v.0 - mobile_tokens::sheet_bottom_in(room.v.2) }
       // (fitted: how tall what it holds is laid out, its head, body and foot, each as told by its layout; the height a
       // fitted card takes, none while not fitted)
       let head_h = signals::signal(0.0)
@@ -264,7 +267,7 @@ pub fn Sheet(
         let t = sheet_top_of(d, room.v.0, room.v.1)
         match fitted.v {
           Some(h) => {
-            let low = room.v.0 - mobile_tokens::sheet_inset - h
+            let low = foot() - h
             if low > t { low } else { t }
           }
           None => t
@@ -418,7 +421,10 @@ pub fn Sheet(
       // at once. At rest, at its detent there at once (a host that moves the window on with its keyboard moves it so);
       // on its way, on from where its top is drawn, as fast, to its detent there; held, still under the finger; on its
       // way out, on out of the new window's sight, closed once out of it; closed, out of sight)
-      s.reacts(fn() { (layer_size().1, mobile_tokens::safe_top(s)) }, at_start=false, fn(r : (Double, Double)) {
+      s.reacts(fn() {
+        let (lw, lh) = layer_size()
+        (lh, mobile_tokens::safe_top(s), lw)
+      }, at_start=false, fn(r : (Double, Double, Double)) {
         // (a window laid out for the first time (none before: opened as the screen is built) moved nothing it was
         // drawn on: it rises from out of this window's sight, as it would have)
         let first = room.v.0 <= 0.0
@@ -489,7 +495,7 @@ pub fn Sheet(
       }, fn(top : Double, speed : Double) {
         holding.set(false)
         fitted.v = fit_told.v
-        match sheet_settle(tops(), top, speed, room.v.0) {
+        match sheet_settle(tops(), top, speed, foot()) {
           Some(i) => go_to(i, sheet_snap, Some(speed), Some(-speed))
           None => close(Some(speed))
         }
@@ -560,10 +566,9 @@ pub fn Sheet(
         },
       )
       let _ = s.box(fn(card : view::View) -> Unit {
-        // (the sheet's surface: `r_sheet` round at its head; at its foot `r_sheet_foot`, concentric with a phone's round
-        // display, or `r_sheet` where it meets none (a browser, a desktop, a wide window's centred card: followed as the
-        // window or its home indicator's room changes, never on a frame of its motion); a rim in dark; drawn at
-        // `size`'s height while laid out at `laid_h` so drag and spring frames stay on the compositor)
+        // (the sheet's surface: `r_sheet` round at its head; flush square foot (`r_sheet_foot` = 0) on a phone, or
+        // `r_sheet` all round on a wide window's centred floating card; a rim in dark; drawn at `size`'s height while
+        // laid out at `laid_h` so drag and spring frames stay on the compositor)
         let corners = fn() { mobile_tokens::sheet_corners_for(mobile_tokens::sheet_meets_display(layer_size().0, mobile_tokens::safe_bottom(card))) }
         let _ = surface(card, SurfaceKind::Sheet, fill_by?=card_ground, corners_by=corners, drawn_by=fn() {
           let dh = size.shown(card) - laid_h.get()
@@ -574,11 +579,13 @@ pub fn Sheet(
           }
         })
         let _ = card
-        // (`sheet_inset` in on a phone; on a wider window a phone's width (`sheet_most_w`), centred: laid out again only
-        // as the window's width changes, never on a frame of its motion)
+        // (flush edge-to-edge and bottom on a phone; on a wider window `sheet_most_w` wide, centred, `sheet_inset` off
+        // the foot: laid out again only as the window's width changes, never on a frame of its motion)
         .over_at(view::Live::By(fn() {
-          let side = mobile_tokens::sheet_side_in(layer_size().0)
-          (Some(side), None, Some(side), Some(mobile_tokens::sheet_inset))
+          let w = layer_size().0
+          let side = mobile_tokens::sheet_side_in(w)
+          let bot = mobile_tokens::sheet_bottom_in(w)
+          (Some(side), None, Some(side), Some(bot))
         }))
         .height(view::Live::By(fn() { Some(laid_h.get()) }))
         .clip()
@@ -604,7 +611,7 @@ pub fn Sheet(
             let lh = signals::untracked(fn() { laid_h.get() })
             if lh > 0.0 { lh } else { 0.0 }
           }
-          room.v.0 - mobile_tokens::sheet_inset - h
+          foot() - h
         }
         let card_sliding = fn() -> Bool {
           let h = holding.get()
@@ -612,7 +619,7 @@ pub fn Sheet(
           let pg = pos.goes(card)
           let lh = laid_h.get()
           let pt = pos.target()
-          let base = room.v.0 - mobile_tokens::sheet_inset - lh
+          let base = foot() - lh
           h || sg || pg || (pt - base).abs() > 0.01
         }
         let _ = card.slides(

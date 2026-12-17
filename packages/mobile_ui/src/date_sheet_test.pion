@@ -204,10 +204,11 @@ test "date_sheet: where seven days of a finger's reach do not fit, the month's d
     date_sheet_test_targets(t, hit, at)
     let d1 = t.get(view::Role::GridCell, label="Sunday, March 1, 2026").rect
     let d2 = t.get(view::Role::GridCell, label="Monday, March 2, 2026").rect
-    let listed = !mobile_tokens::date_grid_fits(w - 16.0, hit)
+    let card_w = w - 2.0 * mobile_tokens::sheet_side_in(w)
+    let listed = !mobile_tokens::date_grid_fits(card_w, hit)
     if listed {
       debug_assert(date_sheet_test_near(d2.0, d1.0) && date_sheet_test_near(d2.1, d1.1 + hit), "\{at}: listed down")
-      debug_assert(d1.2 >= w - 16.0 - 1.0, "\{at}: a row across the card: \{d1.2}")
+      debug_assert(d1.2 >= card_w - 1.0, "\{at}: a row across the card: \{d1.2}")
       // (the weekday's name beside it, the range's ends named)
       debug_assert(date_sheet_test_words(t, "Sunday") is Some(_), "\{at}: weekday named")
       debug_assert(date_sheet_test_words(t, "Start") is Some(_) && date_sheet_test_words(t, "End") is Some(_), "\{at}: ends named")
@@ -726,7 +727,7 @@ test "date_sheet: as a grid the sheet is as tall as it holds, six weeks kept so 
     let card = fn() { t.get(view::Role::Dialog, label="Sheet").rect }
     let first = card()
     debug_assert(first.1 > 59.0 + 8.0 + 100.0, "android=\{android}: fitted under Large: top \{first.1}")
-    debug_assert(date_sheet_test_near(first.1 + first.3, 852.0 - 8.0), "its foot kept")
+    debug_assert(date_sheet_test_near(first.1 + first.3, 852.0 - mobile_tokens::sheet_bottom_in(393.0)), "its foot kept")
     // (from the sixth week's row to the commit: the body's own 16 and the foot's 0)
     let apply = t.get(view::Role::Button, label="Apply").rect
     let hit = if android { 48.0 } else { 44.0 }
@@ -860,7 +861,7 @@ test "date_sheet: its scrim covers all of the screen to its edges, safe areas wi
         let under = a_scrim_test_edges_seen(t, w, 852.0)
         date_sheet_test_open(host, t)
         let label = "date_sheet \{w} dark=\{dark} android=\{android} type=\{scale}"
-        for f in a_scrim_test_edges(t, under, w, 852.0, dark, label) {
+        for f in a_scrim_test_edges(t, under, w, 852.0, dark, label, flush_bottom=mobile_tokens::sheet_is_flush(w)) {
           fails.push(f)
         }
         t.dispose()
@@ -1532,7 +1533,7 @@ test "date_sheet: opened, its card and its Apply rise as one from the first fram
     }
     debug_assert(seen > 0, "rate=\{rate}: never both drawn:\{log}")
     let card = t.get(view::Role::Dialog, label="Sheet").rect
-    debug_assert(date_sheet_test_near(card.1 + card.3, 852.0 - mobile_tokens::sheet_inset), "rate=\{rate}: its foot kept: \{card.1 + card.3}")
+    debug_assert(date_sheet_test_near(card.1 + card.3, 852.0 - mobile_tokens::sheet_bottom_in(393.0)), "rate=\{rate}: its foot kept: \{card.1 + card.3}")
     mobile_audit::assert_idle_quiet(t, label="opened rate=\{rate}")
     t.dispose()
   }

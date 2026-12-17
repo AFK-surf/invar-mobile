@@ -42,13 +42,13 @@ test "a_thumbnail: Box, Tall and Fill sizes, covering, 12 round by default, aske
   let _ = t.frames(2, ms=16.0)
   let b = a_thumbnail_test_of(t, "mem:box")
   debug_assert(a_thumbnail_test_near(b.w, 96.0) && a_thumbnail_test_near(b.h, 80.0), "Box 96x80: \{b.w}x\{b.h}")
-  debug_assert(b.radius == mobile_tokens::thumb_r && b.radius == 12.0 && b.clips && b.image_cover, "12 round, cut, covering")
+  debug_assert(b.radius == mobile_tokens::thumb_r && b.radius == mobile_tokens::r_s && b.clips && b.image_cover, "thumb_r round, cut, covering")
   debug_assert(b.image == Some(("mem:box", "", 288)), "asked at 3x its longer side")
   let tall = a_thumbnail_test_of(t, "mem:tall")
   debug_assert(a_thumbnail_test_near(tall.w, 144.0) && a_thumbnail_test_near(tall.h, 96.0) && tall.radius == 10.0, "Tall 96 at 3:2 is 144 wide, R(10)")
   let fill = a_thumbnail_test_of(t, "mem:fill")
   debug_assert(a_thumbnail_test_near(fill.x, 20.0) && a_thumbnail_test_near(fill.w, 353.0) && a_thumbnail_test_near(fill.h, 353.0 / 1.5), "Fill: the column's width, 3:2: \{fill.w}x\{fill.h}")
-  debug_assert(fill.radius == 16.0, "concentric: 24 - 8")
+  debug_assert(fill.radius == mobile_tokens::concentric(mobile_tokens::r_l, mobile_tokens::sp_8), "concentric: r_l - 8")
   mobile_audit::assert_idle_quiet(t, label="thumbnails at rest")
   t.dispose()
 }
@@ -115,11 +115,11 @@ test "a_thumbnail: ringed, a band of the ground it stands on round the picture, 
   let _ = t.frames(2, ms=16.0)
   let th = mobile_tokens::Theme::light()
   let face = a_thumbnail_test_of(t, "mem:r")
-  debug_assert(a_thumbnail_test_near(face.w, 96.0) && a_thumbnail_test_near(face.x, 22.0) && face.radius == 12.0, "the picture 2 in")
+  debug_assert(a_thumbnail_test_near(face.w, 96.0) && a_thumbnail_test_near(face.x, 22.0) && face.radius == mobile_tokens::thumb_r, "the picture 2 in")
   let mut ring = 0
   let mut disc = 0
   for d in t.drawn() {
-    if a_thumbnail_test_near(d.w, 100.0) && d.ground == th.canvas && d.radius == 14.0 && a_thumbnail_test_near(d.x, 20.0) {
+    if a_thumbnail_test_near(d.w, 100.0) && d.ground == th.canvas && d.radius == mobile_tokens::thumb_r + 2.0 && a_thumbnail_test_near(d.x, 20.0) {
       ring = ring + 1
     }
     if a_thumbnail_test_near(d.w, 44.0) && d.ground == th.canvas && d.radius == 22.0 {

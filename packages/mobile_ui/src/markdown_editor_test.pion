@@ -542,9 +542,15 @@ fn markdown_editor_test_disc_in(cx : Double, cy : Double, r : Double, box : (Dou
   if cx - r < x + room - slack || cx + r > x + w - room + slack || cy - r < y + room - slack || cy + r > y + h - room + slack {
     return false
   }
-  // (in a corner's square: inside its round, less the room)
+  // (in a corner's square: inside its round, less the room; a disc larger than the corner radius fits whenever the box bounds above hold)
+  if r >= big_r - room {
+    return true
+  }
   let ax = if cx < x + big_r { x + big_r } else if cx > x + w - big_r { x + w - big_r } else { cx }
   let ay = if cy < y + big_r { y + big_r } else if cy > y + h - big_r { y + h - big_r } else { cy }
+  if ax == cx || ay == cy {
+    return true
+  }
   let dx = cx - ax
   let dy = cy - ay
   (dx * dx + dy * dy).sqrt() + r <= big_r - room + slack

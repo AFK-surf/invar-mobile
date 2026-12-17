@@ -3,8 +3,8 @@ import "ui"
 import "view"
 
 test "corners: concentric steps down the ladder and never below zero" {
-  debug_assert(concentric(r_display, sheet_inset) == r_sheet_foot, "a sheet's foot is concentric with the display")
-  debug_assert(concentric(r_l, 4.0) == 20.0, "a well's inner corner")
+  debug_assert(concentric(r_l, sp_8) == r_s, "a compact card inside a well is concentric")
+  debug_assert(concentric(r_l, 4.0) == 10.0, "a well's inner corner")
   debug_assert(concentric(r_s, 20.0) == 0.0, "never negative")
   debug_assert(r_capsule(btn_l) == 25.0, "a capsule is half its height round")
   debug_assert(hit(MobilePlatform::Ios) == 44.0 && hit(MobilePlatform::Android) == 48.0, "44pt / 48dp targets")
@@ -446,7 +446,7 @@ test "ladders: two round tiers and the compact capsule as tall as the compact di
 
 test "concentric: every derived corner is its outer less its inset, never on its own number" {
   debug_assert(voice_bubble_r == voice_bubble_h / 2.0 && concentric(voice_bubble_r, voice_inset) == voice_play_d / 2.0, "the voice bubble's capsule concentric with its play disc")
-  debug_assert(r_sheet_foot == concentric(r_display, sheet_inset), "a sheet's foot concentric with the display")
+  debug_assert(r_sheet_foot == 0.0, "a flush phone sheet's foot is square")
   debug_assert(thumb_r == r_s, "a thumbnail's corner the compact step")
   debug_assert(number_key_r == r_s, "a number key's corner the compact step")
 }
@@ -467,15 +467,17 @@ test "fill ladder: each look's solid fills climb a step at a time, and a step up
   }
 }
 
-test "sheet corners: a phone's round display gives its foot r_sheet_foot; a browser, a desktop or a wide window r_sheet all round" {
+test "sheet corners: a phone sheet sits flush with square foot (r_sheet_foot = 0); a wide window is a centred floating card with r_sheet all round" {
   debug_assert(sheet_corners() == sheet_corners_for(true), "a phone's by default")
   debug_assert(sheet_corners_for(true) == (r_sheet, r_sheet, r_sheet_foot, r_sheet_foot), "head r_sheet, foot r_sheet_foot")
   debug_assert(sheet_corners_for(false) == (r_sheet, r_sheet, r_sheet, r_sheet), "r_sheet all round")
   for w in [320.0, 393.0, 430.0] {
-    debug_assert(sheet_meets_display(w, 34.0), "a phone \{w} wide with a home indicator")
-    debug_assert(!sheet_meets_display(w, 0.0), "\{w} wide with no home indicator's room")
+    debug_assert(sheet_is_flush(w), "a phone \{w} wide is flush")
+    debug_assert(sheet_side_in(w) == 0.0 && sheet_bottom_in(w) == 0.0, "a phone \{w} wide has zero side and bottom inset")
+    debug_assert(sheet_meets_display(w, 34.0) && sheet_meets_display(w, 0.0), "a phone \{w} wide is flush regardless of safe_bottom")
   }
-  debug_assert(!sheet_meets_display(1280.0, 34.0) && !sheet_meets_display(1280.0, 0.0), "a wide window's centred card")
+  debug_assert(!sheet_is_flush(1280.0) && !sheet_meets_display(1280.0, 34.0) && !sheet_meets_display(1280.0, 0.0), "a wide window's centred card")
+  debug_assert(sheet_side_in(1280.0) == (1280.0 - sheet_most_w) / 2.0 && sheet_bottom_in(1280.0) == sheet_inset, "wide window centred floating card")
   // (r_sheet all round keeps a group `group_x` in concentric: its r_l and its inset reach r_sheet)
   debug_assert(r_l + sp_16 >= r_sheet, "a group's corner and its inset reach the sheet's")
 }
@@ -503,7 +505,7 @@ test "spacing ladder: the steps said by number are the same points as their name
 }
 
 test "radius ladder: eleven named steps at the design system's points, smallest first, Full a capsule" {
-  let want = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 16.0, 20.0, 24.0, 9999.0]
+  let want = [0.0, 2.0, 4.0, 6.0, 8.0, 10.0, 12.0, 14.0, 16.0, 20.0, 9999.0]
   let names = ["none", "xxs", "xs", "sm", "md", "lg", "xl", "2xl", "3xl", "4xl", "full"]
   debug_assert(radius_ladder.length() == 11, "11 steps: \{radius_ladder.length()}")
   for i, r in radius_ladder {
@@ -515,19 +517,19 @@ test "radius ladder: eleven named steps at the design system's points, smallest 
   }
 }
 
-test "radius ladder: the corners said by role are steps of it, kept as they were" {
-  debug_assert(Radius::Sm.pt() == r_xs && Radius::Xl.pt() == r_s && Radius::X2l.pt() == r_m && Radius::X4l.pt() == r_l, "r_xs r_s r_m r_l")
-  debug_assert(r_xs == 6.0 && r_s == 12.0 && r_m == 16.0 && r_l == 24.0, "kept")
-  debug_assert(r_sheet == 38.0 && r_sheet_foot == 47.0 && r_display == 55.0, "what floats off the edges keeps its own")
+test "radius ladder: the corners said by role are steps of it" {
+  debug_assert(Radius::Xs.pt() == r_xs && Radius::Sm.pt() == r_s && Radius::Lg.pt() == r_m && Radius::X2l.pt() == r_l && Radius::X4l.pt() == r_sheet, "r_xs r_s r_m r_l r_sheet")
+  debug_assert(r_xs == 4.0 && r_s == 6.0 && r_m == 10.0 && r_l == 14.0 && r_sheet == 20.0, "tightened ladder")
+  debug_assert(r_sheet_foot == 0.0 && r_display == 55.0, "flush phone sheet foot is square")
   debug_assert(Radius::Full.pt() <= r_capsule_any, "Full past half of any box, as a capsule")
 }
 
 test "radius ladder: a box's corner by its height, and the corner concentric inside" {
   debug_assert(Radius::Full.for_height(btn_l) == r_capsule(btn_l) && Radius::Full.for_height(chip_h) == 18.0, "Full: half the height")
-  debug_assert(Radius::X4l.for_height(100.0) == 24.0, "under half: its points")
+  debug_assert(Radius::X4l.for_height(100.0) == 20.0, "under half: its points")
   debug_assert(Radius::X4l.for_height(20.0) == 10.0, "never rounder than half its box")
   debug_assert(Radius::None.for_height(44.0) == 0.0, "square")
-  debug_assert(Radius::X4l.inner(Spacing::Md.pt()) == concentric(r_l, sp_8) && Radius::X4l.inner(sp_8) == 16.0, "24 less 8")
+  debug_assert(Radius::X2l.inner(Spacing::Md.pt()) == concentric(r_l, sp_8) && Radius::X2l.inner(sp_8) == 6.0, "14 less 8")
   debug_assert(Radius::Xl.inner(Spacing::X3l.pt()) == 0.0, "never below zero")
   debug_assert(Radius::Full.inner(sp_8) == Radius::Full.pt(), "a capsule in a capsule")
 }

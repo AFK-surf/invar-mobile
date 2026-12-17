@@ -5,12 +5,12 @@
 ///| |----------|------------|------------------|-------------------------|-------------------------|
 ///| | Canvas   | `canvas`   | none             | none                    | square                  |
 ///| | Floating | `floating` | `shadow_float`   | in dark                 | capsule                 |
-///| | Menu     | `menu`     | `shadow_overlay` | `menu_rim` 0.5, always  | `r_l` 24                |
-///| | Sheet    | `sheet`    | none             | in dark                 | 38 at its head, 47 foot |
-///| | Well     | `well`     | none             | none                    | `r_l` 24                |
+///| | Menu     | `menu`     | `shadow_overlay` | `menu_rim` 0.5, always  | `r_l` 14                |
+///| | Sheet    | `sheet`    | none             | in dark                 | 20 at its head, 0 foot  |
+///| | Well     | `well`     | none             | none                    | `r_l` 14                |
 ///| | Pill     | `pill`     | none             | none                    | capsule                 |
 ///| | Raised   | `floating` | `shadow_raised`  | in dark                 | capsule                 |
-///| | Dialog   | `sheet` (`well` in dark) | none | in dark                | `r_sheet` 38            |
+///| | Dialog   | `sheet` (`well` in dark) | none | in dark                | `r_sheet` 20            |
 ///| | Knob     | `knob` (white)  | `shadow_knob`   | none                    | capsule                 |
 ///|
 ///| A pill standing on a well takes `pill_on_well` (a step darker), so it still shows on the grey group.

@@ -1,16 +1,15 @@
 ///| The corner ladder by name: eleven steps, `None` to `X4l` and `Full` (`9999`: round ends, a capsule or a disc,
 ///| whatever the height). A corner is one of them (`Radius::pt`, `Radius::for_height`), or concentric with one
-///| (`Radius::inner`), never a number. The surfaces' corners said by role all along are steps of it: `r_xs` is `Sm`,
-///| `r_s` is `Xl`, `r_m` is `X2l`, `r_l` is `X4l`; what floats off the screen's edges keeps its own, concentric with
-///| the display (`r_sheet` 38, `r_sheet_foot` 47, `r_display` 55), and a capsule is `Full`.
+///| (`Radius::inner`), never a number. The surfaces' corners said by role all along are steps of it: `r_xs` is `Xs`,
+///| `r_s` is `Sm`, `r_m` is `Lg`, `r_l` is `X2l`, `r_sheet` is `X4l`, and a capsule is `Full`.
 ///|
 ///| | step | pt | | step | pt |
 ///| |------|----|-|------|----|
-///| | `None` | 0 | | `Lg` | 10 |
-///| | `Xxs` | 2 | | `Xl` | 12 (`r_s`) |
-///| | `Xs` | 4 | | `X2l` | 16 (`r_m`) |
-///| | `Sm` | 6 (`r_xs`) | | `X3l` | 20 |
-///| | `Md` | 8 | | `X4l` | 24 (`r_l`) |
+///| | `None` | 0 | | `Lg` | 10 (`r_m`) |
+///| | `Xxs` | 2 | | `Xl` | 12 |
+///| | `Xs` | 4 (`r_xs`) | | `X2l` | 14 (`r_l`) |
+///| | `Sm` | 6 (`r_s`) | | `X3l` | 16 |
+///| | `Md` | 8 | | `X4l` | 20 (`r_sheet`) |
 ///| | | | | `Full` | 9999 (`r_capsule(h)`) |
 
 ///| A step of the corner ladder.
@@ -36,14 +35,14 @@ pub fn Radius::pt(self : Radius) -> Double {
   match self {
     None => 0.0
     Xxs => 2.0
-    Xs => 4.0
-    Sm => r_xs
+    Xs => r_xs
+    Sm => r_s
     Md => 8.0
-    Lg => 10.0
-    Xl => r_s
-    X2l => r_m
-    X3l => 20.0
-    X4l => r_l
+    Lg => r_m
+    Xl => 12.0
+    X2l => r_l
+    X3l => 16.0
+    X4l => r_sheet
     Full => 9999.0
   }
 }

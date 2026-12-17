@@ -144,7 +144,7 @@ test "gestures: issues, a row of the Customize sheet carried by its grip follows
   let (gx, gy) = pages_test_middle(t, view::Role::Button, "Reorder Favorites")
   let way = gestures_test_way(t, gestures_test_line(gx, gy, gx, gy + 104.0, 13), "Favorites", hold=3)
   gestures_test_composited(way, "reorder")
-  gestures_test_one_to_one(way, way[2].at.0 - way[1].at.0, 8.0, "reorder", from=1, to=14)
+  gestures_test_one_to_one(way, 0.0, 8.0, "reorder", from=2, to=14)
   t.touch(2, gx, gy + 104.0)
   let mut laid_frames = 0
   for _k = 0; _k < 60; _k = _k + 1 {

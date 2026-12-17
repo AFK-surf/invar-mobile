@@ -30,7 +30,7 @@ fn m_message_test_bubbles(t : ui::Tester, dark : Bool) -> Array[view::Drawn] {
   let grey = mobile_tokens::Theme::of(dark).pill
   let out : Array[view::Drawn] = []
   for d in t.drawn() {
-    if d.ground == grey && (d.radius - 24.0).abs() < 0.01 {
+    if d.ground == grey && (d.radius - mobile_tokens::r_l).abs() < 0.01 {
       out.push(d)
     }
   }

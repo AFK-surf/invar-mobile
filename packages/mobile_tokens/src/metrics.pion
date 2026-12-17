@@ -5,24 +5,24 @@
 ///|
 ///| | step | radius | what |
 ///| |------|--------|------|
-///| | `r_sheet` | 38 | what floats off the screen's edges: the sheet's head, the dialog and the alert |
-///| | `r_l` | 24 | cards and what pops over: wells and their groups, the menu, the popover, the carousel's cards, a banner |
-///| | `r_m` | 16 | a control's box: fields, choice tiles, media tiles, action tiles (`concentric(24, 8)`) |
-///| | `r_s` | 12 | compact: thumbnails, pictures in a row, a lifted row (`concentric(24, 12)`) |
-///| | `r_xs` | 6 | small marks: a checkbox, a little badge |
+///| | `r_sheet` | 20 | sheets, dialogs and alerts: top corners of a flush phone sheet, all four on a wide sheet or dialog |
+///| | `r_l` | 14 | cards and what pops over: wells and their groups, the menu, the popover, the carousel's cards, a banner |
+///| | `r_m` | 10 | a control's box: fields, choice tiles, media tiles, action tiles |
+///| | `r_s` | 6 | compact: thumbnails, pictures in a row, a lifted row (`concentric(14, 8)`) |
+///| | `r_xs` | 4 | small marks: a checkbox, a little badge |
 ///| | capsule | `h / 2` | what is pressed or chosen: buttons, chips, tags, segments, the tab bar, the edit menu, toasts, switches |
 ///|
-///| Each is a step of the design system's corner ladder by name (`Radius`, `radius.pion`): `r_xs` `Sm`, `r_s` `Xl`, `r_m`
-///| `X2l`, `r_l` `X4l`, a capsule `Full`.
-pub let r_xs : Double = 6.0
-pub let r_s : Double = 12.0
-pub let r_m : Double = 16.0
-pub let r_l : Double = 24.0
-pub let r_sheet : Double = 38.0
+///| Each is a step of the design system's corner ladder by name (`Radius`, `radius.pion`): `r_xs` `Xs`, `r_s` `Sm`,
+///| `r_m` `Lg`, `r_l` `X2l`, `r_sheet` `X4l`, a capsule `Full`.
+pub let r_xs : Double = 4.0
+pub let r_s : Double = 6.0
+pub let r_m : Double = 10.0
+pub let r_l : Double = 14.0
+pub let r_sheet : Double = 20.0
 
-///| A display's corner (iPhone), and a sheet's foot `sheet_inset` in from it: concentric.
+///| A display's corner (iPhone), and a flush phone sheet's foot corner (square: `0.0`, meeting the screen's foot edge).
 pub let r_display : Double = 55.0
-pub let r_sheet_foot : Double = 47.0
+pub let r_sheet_foot : Double = 0.0
 
 ///| A capsule of height `h`.
 pub fn r_capsule(h : Double) -> Double {

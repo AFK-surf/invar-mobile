@@ -85,7 +85,7 @@ test "m_field: Filled is 44pt of the well, a field's corners, no edge, its words
       for c in wells {
         m_field_test_near(c.h, mobile_tokens::field_h, "field height")
         m_field_test_near(c.w, 353.0, "fills its column")
-        m_field_test_near(c.radius, 16.0, "a control's corners")
+        m_field_test_near(c.radius, mobile_tokens::field_r, "a control's corners")
         debug_assert(c.edge.0 == 0.0 && c.shadow.2 == 0L, "no edge, no shadow")
       }
       let (fx, fy, fw, fh) = m_field_test_field(t, "Name")

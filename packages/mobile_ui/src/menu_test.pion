@@ -189,7 +189,7 @@ test "menu: card, rows, tick column, glyphs, rules and a group title as SPEC §2
   debug_assert(menu_test_near(cy, 59.0 + 44.0 + 8.0), "8pt under the trigger: \{cy}")
   debug_assert(menu_test_near(cx + cw, 333.0 + 44.0), "right edge on the trigger's: \{cx + cw}")
   let card = card_now(t)
-  debug_assert(card.radius == 24.0, "r24, a card's")
+  debug_assert(card.radius == mobile_tokens::r_l, "r_l, a card's")
   debug_assert(card.ground == 0xF9F9F9FFL, "menu ground")
   debug_assert(card.edge == (mobile_tokens::menu_rim_w, mobile_tokens::menu_rim(mobile_tokens::Theme::light())), "a faint half-point edge: \{card.edge.0} \{card.edge.1}")
   debug_assert(card.shadow == (24.0, 8.0, 0x0000001FL), "overlay shadow")

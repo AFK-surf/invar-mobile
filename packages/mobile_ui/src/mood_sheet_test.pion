@@ -161,7 +161,7 @@ test "sheet: grabber=false preserves safe_bottom=34 on 1.3x small window with sc
     for d in t.drawn() {
       if d.words == "Bottom safe-area check line" {
         found_line = true
-        let card_bot = 568.0 - 8.0
+        let card_bot = 568.0 - mobile_tokens::sheet_bottom_in(320.0)
         debug_assert(d.y + d.h <= card_bot - 33.5, "content intruded into safe_bottom=34 (scroll=\{scroll}): bottom=\{d.y + d.h}, limit=\{card_bot - 34.0}")
       }
     }

@@ -8,7 +8,7 @@ fn align_test_page(side : Double) -> ui::Tester {
     let _ = root.box(fn(page : view::View) -> Unit {
       let _ = page.fill().ground(view::Live::Is(0xFFFFFFFFL)).padding(view::Live::Is((side, 80.0, side, 0.0)))
       let _ = page.box(fn(well : view::View) -> Unit {
-        let _ = well.fills_across(view::Live::Is(true)).height(view::Live::Is(Some(100.0))).radius(view::Live::Is(24.0)).ground(view::Live::Is(0xF2F2F7FFL))
+        let _ = well.fills_across(view::Live::Is(true)).height(view::Live::Is(Some(100.0))).radius(view::Live::Is(mobile_tokens::r_l)).ground(view::Live::Is(0xF2F2F7FFL))
       })
     })
   })
@@ -76,7 +76,7 @@ fn align_test_rows(at : Double) -> ui::Tester {
     let _ = root.box(fn(page : view::View) -> Unit {
       let _ = page.fill().ground(view::Live::Is(0xFFFFFFFFL)).padding(view::Live::Is((16.0, 80.0, 16.0, 0.0)))
       let _ = page.box(fn(well : view::View) -> Unit {
-        let _ = well.fills_across(view::Live::Is(true)).radius(view::Live::Is(24.0)).ground(view::Live::Is(0xF2F2F7FFL))
+        let _ = well.fills_across(view::Live::Is(true)).radius(view::Live::Is(mobile_tokens::r_l)).ground(view::Live::Is(0xF2F2F7FFL))
         for i in 0..<2 {
           if i == 1 {
             let _ = well.box(fn(rule : view::View) -> Unit {
