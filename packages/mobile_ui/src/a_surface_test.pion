@@ -658,3 +658,148 @@ test "surface: three deep, a flat fill still stands apart from what holds it as 
   debug_assert(dialog != well && well != pill && dialog != pill, "three colours: \{dialog} \{well} \{pill}")
   t.dispose()
 }
+
+///| A page using an arbitrary reactive theme (`provide_theme_by`), `body` down its canvas `40pt` from its top.
+fn a_surface_test_page_theme(
+  body : (view::View) -> Unit,
+  theme_by : () -> mobile_tokens::Theme,
+  dark~ : Bool = false,
+  android~ : Bool = false,
+  w~ : Double = 390.0,
+) -> ui::Tester {
+  ui::Tester::tree(w=w, h=844.0, platform=if android { 2 } else { 1 }, dark=dark, fn(root : view::View) {
+    let _ = root.box(fn(p : view::View) -> Unit {
+      mobile_tokens::provide_theme_by(p, theme_by)
+      mobile_tokens::provide_platform(p, if android { mobile_tokens::MobilePlatform::Android } else { mobile_tokens::MobilePlatform::Ios })
+      mobile_tokens::provide_safe_area(p, 59.0, 34.0)
+      let _ = p.fill().ground(view::Live::By(fn() { mobile_tokens::theme(p).canvas })).padding(view::Live::Is((0.0, 40.0, 0.0, 0.0)))
+      body(p)
+    })
+  })
+}
+
+test "a_surface: Theme::light_grouped and provide_theme_by: Canvas->Well is white with raised shadow, Sheet/Dialog/Floating->Well is light grey without shadow, Well->Pill never white-on-white" {
+  let th = mobile_tokens::Theme::light_grouped()
+  debug_assert(!th.dark && th.grouped, "light_grouped flags")
+  debug_assert(!mobile_tokens::Theme::light().grouped && !mobile_tokens::Theme::dark().grouped, "existing themes keep grouped=false")
+  debug_assert(th.canvas == 0xF2F2F7FFL && th.well == 0xFFFFFFFFL && th.pill == 0xE5E5EAFFL && th.pill_on_well == 0xF2F2F7FFL && th.rule == 0xE5E5EAFFL, "grouped tokens")
+  let flat = (0.0, 0.0, 0L)
+  let raised = (th.shadow_raised.blur, th.shadow_raised.dy, th.shadow_raised.ink)
+  let t = a_surface_test_page_theme(fn(p) {
+    // (1) Canvas -> Well (white card + raised shadow) -> Pill (light grey)
+    let _ = Surface(p, kind=SurfaceKind::Well, clips=true, children=fn(w) {
+      let _ = w.margin(view::Live::Is((16.0, 0.0, 16.0, 12.0))).padding(view::Live::Is((12.0, 12.0, 12.0, 12.0))).height(view::Live::Is(Some(80.0)))
+      let _ = Surface(w, kind=SurfaceKind::Pill, children=fn(c) { let _ = c.fixed(72.0, 32.0) })
+    })
+    // (2) Canvas -> Pill (#E5E5EA)
+    let _ = Surface(p, kind=SurfaceKind::Pill, children=fn(c) { let _ = c.margin(view::Live::Is((16.0, 0.0, 0.0, 12.0))).fixed(84.0, 32.0) })
+    // (3) Sheet -> Well (light grey, no shadow) -> Pill (deeper grey #E5E5EA)
+    let _ = Surface(p, kind=SurfaceKind::Sheet, children=fn(s) {
+      let _ = s.margin(view::Live::Is((16.0, 0.0, 16.0, 12.0))).padding(view::Live::Is((16.0, 16.0, 16.0, 16.0)))
+      let _ = Surface(s, kind=SurfaceKind::Well, clips=true, children=fn(w) {
+        let _ = w.padding(view::Live::Is((12.0, 12.0, 12.0, 12.0))).height(view::Live::Is(Some(72.0)))
+        let _ = Surface(w, kind=SurfaceKind::Pill, children=fn(c) { let _ = c.fixed(64.0, 32.0) })
+      })
+    })
+    // (4) Dialog -> Well (light grey, no shadow)
+    let _ = Surface(p, kind=SurfaceKind::Dialog, children=fn(dlg) {
+      let _ = dlg.margin(view::Live::Is((16.0, 0.0, 16.0, 12.0))).padding(view::Live::Is((16.0, 16.0, 16.0, 16.0)))
+      let _ = Surface(dlg, kind=SurfaceKind::Well, children=fn(w) { let _ = w.fixed(140.0, 44.0) })
+    })
+    // (5) Floating -> Well (light grey, no shadow)
+    let _ = Surface(p, kind=SurfaceKind::Floating, radius=SurfaceRadius::R(mobile_tokens::r_l), children=fn(fl) {
+      let _ = fl.margin(view::Live::Is((16.0, 0.0, 16.0, 0.0))).padding(view::Live::Is((16.0, 16.0, 16.0, 16.0)))
+      let _ = Surface(fl, kind=SurfaceKind::Well, children=fn(w) { let _ = w.fixed(130.0, 44.0) })
+    })
+  }, fn() { mobile_tokens::Theme::light_grouped() })
+  let _ = t.frames(2, ms=16.0)
+  let page_well = a_surface_test_find(t, "page well", fn(d) { d.h == 80.0 && d.w > 300.0 })
+  debug_assert(page_well.ground == th.well && page_well.shadow == raised, "Canvas->Well white with raised shadow: \{a_surface_test_look(page_well)}")
+  let pill_on_page_well = a_surface_test_find(t, "pill on page well", fn(d) { d.w == 72.0 && d.h == 32.0 })
+  debug_assert(pill_on_page_well.ground == th.pill_on_well && pill_on_page_well.ground != page_well.ground, "Well->Pill light grey, not white-on-white")
+  let canvas_pill = a_surface_test_find(t, "canvas pill", fn(d) { d.w == 84.0 && d.h == 32.0 })
+  debug_assert(canvas_pill.ground == th.pill && canvas_pill.ground != th.canvas, "Canvas->Pill distinct grey")
+  let sheet_well = a_surface_test_find(t, "sheet well", fn(d) { d.h == 72.0 && d.w > 200.0 })
+  debug_assert(sheet_well.ground == th.canvas && sheet_well.ground != th.sheet && sheet_well.shadow == flat, "Sheet->Well light grey, no shadow: \{a_surface_test_look(sheet_well)}")
+  let pill_on_sheet_well = a_surface_test_find(t, "pill on sheet well", fn(d) { d.w == 64.0 && d.h == 32.0 })
+  debug_assert(pill_on_sheet_well.ground == th.pill && pill_on_sheet_well.ground != sheet_well.ground, "Sheet->Well->Pill steps to deeper grey")
+  let dialog_well = a_surface_test_find(t, "dialog well", fn(d) { d.w == 140.0 && d.h == 44.0 })
+  debug_assert(dialog_well.ground == th.canvas && dialog_well.shadow == flat, "Dialog->Well light grey, no shadow")
+  let floating_well = a_surface_test_find(t, "floating well", fn(d) { d.w == 130.0 && d.h == 44.0 })
+  debug_assert(floating_well.ground == th.canvas && floating_well.shadow == flat, "Floating->Well light grey, no shadow")
+  debug_assert(t.shadow_clip_faults(include_viewport=false).length() == 0, "zero shadow_clip_faults")
+  mobile_audit::assert_mobile_native(t, android=false, label="light_grouped surfaces")
+  mobile_audit::assert_idle_quiet(t, label="light_grouped at rest")
+  t.dispose()
+}
+
+test "a_surface: 2-layer and 3-layer flat-fill nesting invariants and fill_ladder hold for Theme::light_grouped" {
+  let kinds = [SurfaceKind::Canvas, SurfaceKind::Floating, SurfaceKind::Menu, SurfaceKind::Sheet, SurfaceKind::Well, SurfaceKind::Pill, SurfaceKind::Raised, SurfaceKind::Dialog]
+  let th = mobile_tokens::Theme::light_grouped()
+  for kind in [SurfaceKind::Well, SurfaceKind::Pill] {
+    for on in kinds {
+      if on == kind {
+        continue
+      }
+      let fill = surface_fill_on(th, kind, on)
+      let under = surface_fill_on(th, on, SurfaceKind::Canvas)
+      debug_assert(fill != under, "grouped 2-layer: flat fill drawn in holder colour: \{fill}")
+    }
+  }
+  let ladder = mobile_tokens::fill_ladder(th)
+  for i = 1; i < ladder.length(); i = i + 1 {
+    debug_assert(ladder[i] != ladder[i - 1], "grouped fill_ladder steps differ at \{i}")
+    debug_assert(mobile_tokens::fill_step(th, ladder[i - 1]) == ladder[i], "grouped fill_step climbs at \{i}")
+  }
+  for u, under in kinds {
+    for o, on in [SurfaceKind::Well, SurfaceKind::Pill] {
+      for k, kind in [SurfaceKind::Well, SurfaceKind::Pill] {
+        if kind == on || on == under {
+          continue
+        }
+        let holder = surface_fill_in(th, on, under, SurfaceKind::Canvas)
+        debug_assert(surface_fill_in(th, kind, on, under) != holder, "grouped 3-layer: \{k} on \{o} on \{u} matches holder")
+      }
+    }
+  }
+}
+
+test "a_surface: hot-switching Theme::light_grouped <-> Theme::dark via provide_theme_by updates fill, shadow and separators with laid == 0 and idle_2s == 0" {
+  let dark = signals::signal(false)
+  let t = a_surface_test_page_theme(fn(p) {
+    let _ = WellGroup(p, label="Settings", children=fn(g) {
+      let _ = WellRow(g, title=fn() { "Appearance" }, icon="sun", on_press=fn() { () })
+      let _ = WellRow(g, title=fn() { "Notifications" }, icon="bell", on_press=fn() { () })
+    })
+  }, fn() { if dark.get() { mobile_tokens::Theme::dark() } else { mobile_tokens::Theme::light_grouped() } })
+  let _ = t.frames(2, ms=16.0)
+  let lg = mobile_tokens::Theme::light_grouped()
+  let dk = mobile_tokens::Theme::dark()
+  let well = fn() { a_surface_test_find(t, "well", fn(d) { d.radius == mobile_tokens::r_l && d.w > 300.0 }) }
+  let w0 = well()
+  debug_assert(w0.ground == lg.well && w0.shadow == (lg.shadow_raised.blur, lg.shadow_raised.dy, lg.shadow_raised.ink), "initial light_grouped well")
+  // (separator between rows on white well must be gentle grey, never white-on-white)
+  let sep = fn() {
+    a_surface_test_find(t, "well cut separator", fn(d) { d.h > 0.0 && d.h <= 1.01 && d.w > 200.0 && (d.ground & 0xFFL) != 0L && d.words == "" })
+  }
+  debug_assert(sep().ground == lg.rule && sep().ground != w0.ground, "light_grouped WellGroup separator is gentle grey, not white-on-white")
+  debug_assert(t.shadow_clip_faults(include_viewport=false).length() == 0, "no shadow_clip_faults in light_grouped")
+  // (hot-switch to dark: zero relayout)
+  dark.set(true)
+  let _ = t.frame(ms=16.0)
+  let m1 = t.frame_perf()
+  debug_assert(m1.laid == 0, "hot-switch to dark lays nothing out: laid=\{m1.laid}")
+  let w1 = well()
+  debug_assert(w1.ground == dk.well && w1.shadow == (0.0, 0.0, 0L), "dark well has dark fill and no shadow")
+  debug_assert(sep().ground == dk.sheet, "dark WellGroup cut separator")
+  // (hot-switch back to light_grouped: zero relayout)
+  dark.set(false)
+  let _ = t.frame(ms=16.0)
+  let m2 = t.frame_perf()
+  debug_assert(m2.laid == 0, "hot-switch back to light_grouped lays nothing out: laid=\{m2.laid}")
+  let w2 = well()
+  debug_assert(w2.ground == lg.well && w2.shadow == (lg.shadow_raised.blur, lg.shadow_raised.dy, lg.shadow_raised.ink), "back to light_grouped well")
+  mobile_audit::assert_mobile_native(t, android=false, label="light_grouped WellGroup")
+  mobile_audit::assert_idle_quiet(t, label="light_grouped after hot-switch")
+  t.dispose()
+}

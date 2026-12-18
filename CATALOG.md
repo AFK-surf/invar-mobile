@@ -14,13 +14,15 @@ holds every file to that. [RECIPES.md](RECIPES.md) shows how they combine into s
 `Footnote 13/18 400` section title, second line · `Caption1 12/16 400` bar subtitle, tag. Weights by name
 (`w_regular` … `w_bold`; a commit's words `w_commit` 600, a choice's `w_choice` 500), never a number.
 
-**Colors** (`Theme`, light / dark): canvas `#FFFFFF / #0F0F0F`, floating `#FFFFFF / #212121`, menu `#F9F9F9 / #262626`,
-sheet `#FFFFFF / #1A1A1A`, well `#F2F2F2 / #262626`, pill `#F2F2F2 / #2E2E2E` (on a well `pill_on_well`
-`#E7E7E7 / #3A3A3C`), knob `#FFFFFF / #FFFFFF`, ink `#0D0D0D / #F5F5F5`, ink2 `#6B6B6B / #9C9C9C`, ink3
-`#A3A3A3 / #5E5E5E`, rule `#F2F2F2 / #262626`, accent `#0285FF / #3D9BFF`, on_accent white, danger `#DC3B3B / #FF6B6B`,
+**Colors** (`Theme`, light / dark; plus `Theme::light_grouped()` via `provide_theme_by(v, theme)`): canvas `#FFFFFF / #0F0F0F` (grouped `#F2F2F7`), floating `#FFFFFF / #212121`, menu `#F9F9F9 / #262626`,
+sheet `#FFFFFF / #1A1A1A`, well `#F2F2F2 / #262626` (grouped `#FFFFFF` with `shadow_raised` on canvas, falling back to `#F2F2F7` with no shadow on white sheets/dialogs/floating surfaces), pill `#F2F2F2 / #2E2E2E` (grouped `#E5E5EA`; on a well `pill_on_well`
+`#E7E7E7 / #3A3A3C`, grouped `#F2F2F7`), knob `#FFFFFF / #FFFFFF`, ink `#0D0D0D / #F5F5F5`, ink2 `#6B6B6B / #9C9C9C`, ink3
+`#A3A3A3 / #5E5E5E`, rule `#F2F2F2 / #262626` (grouped `#E5E5EA`), accent `#0285FF / #3D9BFF`, on_accent white, danger `#DC3B3B / #FF6B6B`,
 positive `#34C759 / #30D158`, warning `#E3C24D`, press `#0000000F / #FFFFFF14`, rim `#FFFFFF / #FFFFFF14`, scrim
 `#0000004D / #00000080`, toggle_off `#78788052 / #7878805C`, track `#78788033 / #78788052`. Dark lifts floating
-surfaces two steps and adds a 1px rim, since a shadow does not show on black.
+surfaces two steps and adds a 1px rim, since a shadow does not show on black. `provide_theme(v, dark)` switches
+between `Theme::light()` and `Theme::dark()`; `provide_theme_by(v, fn() { ... })` supplies any reactive `Theme`
+(such as `if dark() { Theme::dark() } else { Theme::light_grouped() }`).
 
 **Radii** (one ladder, nothing between): `r_sheet` 38 what floats off the screen's edges (sheet, dialog, alert; a
 sheet's foot `r_sheet_foot` 47, concentric with the 55 display corner, 8 in, on a phone; `r_sheet` where it meets no

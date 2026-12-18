@@ -55,8 +55,11 @@ pub fn separator_ink(v : view::View, tone : SeparatorTone) -> Int64 {
         if fill == th.rule { mobile_tokens::over(fill, th.press) } else { th.rule }
       }
     }
-    Cut => surface_fill(th, surface_under(v))
-    Hair => mobile_tokens::lerp_color(surface_fill(th, surface_on(v)), th.ink, mobile_tokens::separator_hair_share)
+    Cut => {
+      let cut = surface_fill(th, surface_under(v))
+      if th.grouped && cut == surface_fill_here(v) { th.rule } else { cut }
+    }
+    Hair => mobile_tokens::lerp_color(surface_fill_here(v), th.ink, mobile_tokens::separator_hair_share)
   }
 }
 

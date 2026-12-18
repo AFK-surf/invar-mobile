@@ -107,6 +107,7 @@ pub fn surface_fill(th : mobile_tokens::Theme, kind : SurfaceKind) -> Int64 {
 pub fn surface_fill_on(th : mobile_tokens::Theme, kind : SurfaceKind, on : SurfaceKind) -> Int64 {
   match (kind, on) {
     (Pill, Well) => th.pill_on_well
+    (Well, Sheet) | (Well, Dialog) | (Well, Floating) | (Well, Raised) if th.grouped => th.canvas
     (Well, Dialog) => if th.dark { th.pill_on_well } else { surface_fill(th, kind) }
     // (any other flat fill (a well, a pill: told apart by its fill alone, no shadow lifting it) standing on another kind
     // drawn in its own colour steps one up the look's ladder (`fill_step`): never lost in what holds it)
@@ -129,10 +130,10 @@ pub fn surface_fill_in(th : mobile_tokens::Theme, kind : SurfaceKind, on : Surfa
   }
 }
 
-///| The fill of the surface `v` stands on, as it is drawn there (a pill on a well its step darker): what a cut-out mark
-///| in `v` shows (tracked).
+///| The fill of the surface `v` stands on, as it is drawn there (a pill on a well its step darker; a well on a canvas vs
+///| on a sheet in a grouped light theme): what a cut-out mark in `v` shows (tracked).
 pub fn surface_fill_here(v : view::View) -> Int64 {
-  surface_fill_on(mobile_tokens::theme(v), surface_on(v), surface_under(v))
+  surface_fill_on(mobile_tokens::theme(v), surface_on(v), surface_under_ctx.get(v).unwrap_or(SurfaceKind::Canvas))
 }
 
 ///| How far a unit of `surface`'s `shown` turns a channel drawn, a surface of `kind` standing on `on` faded in over
@@ -143,7 +144,7 @@ pub fn surface_shown_tint(th : mobile_tokens::Theme, kind : SurfaceKind, on : Su
   let (_, rim) = surface_rim(th, kind)
   let a = mobile_tokens::fade_tint(under, fill)
   let b = mobile_tokens::fade_tint(under, mobile_tokens::over(fill, rim))
-  let c = mobile_tokens::fade_tint(under, surface_shadow(th, surface_lift_of(kind)).ink)
+  let c = mobile_tokens::fade_tint(under, surface_shadow(th, surface_lift_on(th, kind, on)).ink)
   let ab = if a > b { a } else { b }
   if ab > c { ab } else { c }
 }
@@ -156,6 +157,17 @@ pub fn surface_lift_of(kind : SurfaceKind) -> SurfaceLift {
     Raised => Raised
     Knob => Knob
     Canvas | Sheet | Well | Pill | Dialog => Flat
+  }
+}
+
+///| The shadow `kind` is lifted by when standing on `on` in `th`: in a grouped light theme a page-level `Well`
+///| (`on == Canvas`) is a white card lifted by `Raised`; on any other surface (e.g. a sheet or dialog) or theme,
+///| `surface_lift_of`.
+pub fn surface_lift_on(th : mobile_tokens::Theme, kind : SurfaceKind, on : SurfaceKind) -> SurfaceLift {
+  if th.grouped && kind == SurfaceKind::Well && on == SurfaceKind::Canvas {
+    SurfaceLift::Raised
+  } else {
+    surface_lift_of(kind)
   }
 }
 
@@ -335,8 +347,9 @@ pub fn surface(
       }
     }))
   }
+  let grouped_well = kind == SurfaceKind::Well && on == SurfaceKind::Canvas && !part_of && lift is None && shadow_by is None
   let up = lift.unwrap_or(surface_lift_of(kind))
-  if up != Flat || liquid is Some(_) || shadow_by is Some(_) {
+  if up != Flat || grouped_well || liquid is Some(_) || shadow_by is Some(_) {
     let risen = fn(c : Int64) -> Int64 {
       match lift_shown {
         Some(f) => mobile_tokens::with_alpha(c, f())
@@ -346,7 +359,13 @@ pub fn surface(
     let _ = mobile_tokens::lift(v, fn(th) {
       let s = match shadow_by {
         Some(f) => f(th)
-        None => surface_shadow(th, up)
+        None => {
+          let effective = match lift {
+            Some(l) => l
+            None => surface_lift_on(th, kind, on)
+          }
+          surface_shadow(th, effective)
+        }
       }
       let solid : mobile_tokens::Shadow = { ..s, ink: risen(faded(s.ink)) }
       match liquid {

@@ -1969,3 +1969,53 @@ test "list: ListRow, NavRow, PushRow and MenuRow draw icon_ink=Secondary in ink2
     t.dispose()
   }
 }
+
+test "list: WellGroup under Theme::light_grouped is white with raised shadow and gentle separators on Canvas, light grey with white cuts and no shadow inside Sheet" {
+  let th = mobile_tokens::Theme::light_grouped()
+  let raised = (th.shadow_raised.blur, th.shadow_raised.dy, th.shadow_raised.ink)
+  for android in [false, true] {
+    let t = ui::Tester::tree(w=390.0, h=844.0, platform=if android { 2 } else { 1 }, dark=false, fn(root : view::View) {
+      let _ = root.box(fn(p : view::View) -> Unit {
+        mobile_tokens::provide_theme_by(p, fn() { mobile_tokens::Theme::light_grouped() })
+        mobile_tokens::provide_platform(p, if android { mobile_tokens::MobilePlatform::Android } else { mobile_tokens::MobilePlatform::Ios })
+        mobile_tokens::provide_safe_area(p, 59.0, 34.0)
+        let _ = p.fill().ground(view::Live::By(fn() { mobile_tokens::theme(p).canvas })).padding(view::Live::Is((0.0, 40.0, 0.0, 0.0))).gap(view::Live::Is(mobile_tokens::sp_16))
+        let _ = WellGroup(p, label="Account", children=fn(g) {
+          let _ = WellRow(g, title=fn() { "Inbox" }, icon="inbox", badge=fn() { "3" }, on_press=fn() { () })
+          let _ = WellRow(g, title=fn() { "My issues" }, icon="user", on_press=fn() { () })
+        })
+        let _ = Surface(p, kind=SurfaceKind::Sheet, children=fn(s) {
+          let _ = s.margin(view::Live::Is((16.0, 0.0, 16.0, 0.0))).padding(view::Live::Is((0.0, 16.0, 0.0, 16.0)))
+          let _ = WellGroup(s, label="Sheet group", children=fn(g) {
+            let _ = WellRow(g, title=fn() { "General" }, icon="settings", on_press=fn() { () })
+            let _ = WellRow(g, title=fn() { "Privacy" }, icon="lock", on_press=fn() { () })
+          })
+        })
+      })
+    })
+    let _ = t.frames(2, ms=16.0)
+    let mut page_well : Option[view::Drawn] = None
+    let mut sheet_well : Option[view::Drawn] = None
+    for d in t.drawn() {
+      if d.radius == mobile_tokens::r_l && d.h == 104.0 {
+        if d.ground == th.well && page_well is None {
+          page_well = Some(d)
+        } else if d.ground == th.canvas && sheet_well is None {
+          sheet_well = Some(d)
+        }
+      }
+    }
+    let pw = match page_well { Some(d) => d; None => abort("no page well") }
+    let sw = match sheet_well { Some(d) => d; None => abort("no sheet well") }
+    debug_assert(pw.shadow == raised, "page WellGroup has raised shadow")
+    debug_assert(sw.shadow == (0.0, 0.0, 0L), "sheet WellGroup has no shadow")
+    let rules = list_test_rules(t)
+    debug_assert(rules.length() == 2, "two well separators: \{rules.length()}")
+    debug_assert(rules[0].ground == th.rule && rules[0].ground != pw.ground, "page WellGroup separator is gentle grey")
+    debug_assert(rules[1].ground == th.sheet && rules[1].ground != sw.ground, "sheet WellGroup separator is white cut")
+    debug_assert(t.shadow_clip_faults(include_viewport=false).length() == 0, "zero shadow_clip_faults")
+    mobile_audit::assert_mobile_native(t, android=android, label="light_grouped WellGroup android=\{android}")
+    mobile_audit::assert_idle_quiet(t, label="light_grouped WellGroup at rest")
+    t.dispose()
+  }
+}

@@ -18,6 +18,9 @@ pub struct Shadow {
 #derive(Eq)
 pub struct Theme {
   pub dark : Bool
+  ///| Whether light surfaces use the grouped hierarchy (`Theme::light_grouped`): a light grey canvas with white raised
+  ///| cards, falling back to light grey wells on white sheets and dialogs.
+  pub grouped : Bool
   ///| The screen behind everything.
   pub canvas : Int64
   ///| Round buttons, the tab capsule, the composer, a toast.
@@ -66,6 +69,7 @@ pub struct Theme {
 pub fn Theme::light() -> Theme {
   Theme::{
     dark: false,
+    grouped: false,
     canvas: 0xFFFFFFFFL,
     floating: 0xFFFFFFFFL,
     menu: 0xF9F9F9FFL,
@@ -99,6 +103,7 @@ pub fn Theme::light() -> Theme {
 pub fn Theme::dark() -> Theme {
   Theme::{
     dark: true,
+    grouped: false,
     canvas: 0x0F0F0FFFL,
     floating: 0x212121FFL,
     menu: 0x262626FFL,
@@ -128,6 +133,22 @@ pub fn Theme::dark() -> Theme {
   }
 }
 
+///| A grouped light look (iOS `systemGroupedBackground`): a light grey canvas (`#F2F2F7`) with white raised cards
+///| (`well = #FFFFFF`), deeper grey pills on the canvas (`pill = #E5E5EA`), light grey pills on white cards
+///| (`pill_on_well = #F2F2F7`), and gentle rules (`#E5E5EA`). Wells on a white sheet or dialog fall back to the canvas
+///| grey with no shadow (`a_surface`).
+pub fn Theme::light_grouped() -> Theme {
+  Theme::{
+    ..Theme::light(),
+    grouped: true,
+    canvas: 0xF2F2F7FFL,
+    well: 0xFFFFFFFFL,
+    pill: 0xE5E5EAFFL,
+    rule: 0xE5E5EAFFL,
+    pill_on_well: 0xF2F2F7FFL,
+  }
+}
+
 ///|
 pub fn Theme::of(dark : Bool) -> Theme {
   if dark { Theme::dark() } else { Theme::light() }
@@ -146,6 +167,14 @@ pub let theme_ctx : ui_context::Context[Theme] = ui_context::Context::new(
 pub fn provide_theme(v : view::View, dark : () -> Bool) -> Unit {
   ui_face_ready()
   theme_ctx.provide_by(v, fn() { Theme::of(dark()) })
+}
+
+///| `v`'s subtree drawn in the theme `theme` returns (read reactively, e.g.
+///| `if dark() { Theme::dark() } else { Theme::light_grouped() }`), its words in Inter (`ui_face_ready`). Call before
+///| `v` holds anything.
+pub fn provide_theme_by(v : view::View, theme : () -> Theme) -> Unit {
+  ui_face_ready()
+  theme_ctx.provide_by(v, theme)
 }
 
 ///| The theme `v` is drawn in now (tracked: read inside a `view::Live::By`).
@@ -288,6 +317,8 @@ pub fn most_tint(tints : Array[Double]) -> Double {
 pub fn fill_ladder(th : Theme) -> Array[Int64] {
   if th.dark {
     [th.canvas, th.sheet, th.floating, th.well, th.pill, th.pill_on_well]
+  } else if th.grouped {
+    [th.well, th.menu, th.canvas, th.pill]
   } else {
     [th.canvas, th.menu, th.well, th.pill_on_well]
   }
