@@ -1,0 +1,111 @@
+///| Two-column selectable card tiles (`CardTile`, `TileRow`): selected state, normal state, 2-line Chinese and English
+///| titles, Positive/Warning/Danger badges, disabled tile, and odd final row single tile.
+
+import "mobile_tokens"
+import "mobile_ui"
+import "signals"
+import "view"
+
+///| A 390pt page showing a multi-row two-column `TileRow` + `CardTile` grid covering all visual states.
+fn shots_card_tile_page(p : view::View) -> Unit {
+  let chosen = signals::signal(0)
+  let _ = p.box(fn(col : view::View) -> Unit {
+    let _ = col
+    .fills_across(view::Live::Is(true))
+    .padding(view::Live::By(fn() { (0.0, mobile_tokens::safe_top(col) + mobile_tokens::sp_16, 0.0, 0.0) }))
+    let _ = mobile_ui::PageInset(col, side=mobile_ui::InsetSide::WellInset, below=mobile_tokens::sp_12, children=fn(i) {
+      let _ = mobile_ui::Label(i, text=fn() { "Compute Regions" }, style=mobile_tokens::TextStyle::Title1)
+    })
+    // (row 1: selected + positive badge, normal + positive badge, 2-line Chinese titles)
+    let _ = mobile_ui::TileRow(
+      col,
+      left=fn(c) {
+        let _ = mobile_ui::CardTile(
+          c,
+          title=fn() { "东京核心高可用计算节点 01" },
+          subtitle=fn() { "Standard" },
+          selected=fn() { chosen.get() == 0 },
+          on_press=fn() { chosen.set(0) },
+          trailing=fn(s) { let _ = mobile_ui::Badge(s, kind=fn() { mobile_ui::BadgeKind::Count("24 ms") }, tone=mobile_ui::Ink::Positive) },
+        )
+      },
+      right=fn(c) {
+        let _ = mobile_ui::CardTile(
+          c,
+          title=fn() { "新加坡高速计算集群节点 02" },
+          subtitle=fn() { "Standard" },
+          selected=fn() { chosen.get() == 1 },
+          on_press=fn() { chosen.set(1) },
+          trailing=fn(s) { let _ = mobile_ui::Badge(s, kind=fn() { mobile_ui::BadgeKind::Count("48 ms") }, tone=mobile_ui::Ink::Positive) },
+        )
+      },
+    )
+    // (row 2: 2-line English titles + positive and warning badges)
+    let _ = mobile_ui::TileRow(
+      col,
+      left=fn(c) {
+        let _ = mobile_ui::CardTile(
+          c,
+          title=fn() { "Frankfurt Edge Cluster West Region" },
+          subtitle=fn() { "Dedicated" },
+          selected=fn() { chosen.get() == 2 },
+          on_press=fn() { chosen.set(2) },
+          trailing=fn(s) { let _ = mobile_ui::Badge(s, kind=fn() { mobile_ui::BadgeKind::Count("132 ms") }, tone=mobile_ui::Ink::Positive) },
+        )
+      },
+      right=fn(c) {
+        let _ = mobile_ui::CardTile(
+          c,
+          title=fn() { "US West High-Memory Instance 04" },
+          subtitle=fn() { "Dedicated" },
+          selected=fn() { chosen.get() == 3 },
+          on_press=fn() { chosen.set(3) },
+          trailing=fn(s) { let _ = mobile_ui::Badge(s, kind=fn() { mobile_ui::BadgeKind::Count("310 ms") }, tone=mobile_ui::Ink::Warning) },
+        )
+      },
+    )
+    // (row 3: danger badge + disabled tile)
+    let _ = mobile_ui::TileRow(
+      col,
+      left=fn(c) {
+        let _ = mobile_ui::CardTile(
+          c,
+          title=fn() { "首尔边缘计算集群节点 03" },
+          subtitle=fn() { "Standard" },
+          selected=fn() { chosen.get() == 4 },
+          on_press=fn() { chosen.set(4) },
+          trailing=fn(s) { let _ = mobile_ui::Badge(s, kind=fn() { mobile_ui::BadgeKind::Text("离线") }, tone=mobile_ui::Ink::Danger) },
+        )
+      },
+      right=fn(c) {
+        let _ = mobile_ui::CardTile(
+          c,
+          title=fn() { "悉尼维护中备份节点 05" },
+          subtitle=fn() { "Maintenance" },
+          selected=fn() { false },
+          on_press=fn() { () },
+          disabled=fn() { true },
+          trailing=fn(s) { let _ = mobile_ui::Badge(s, kind=fn() { mobile_ui::BadgeKind::Text("维护") }, tone=mobile_ui::Ink::Secondary) },
+        )
+      },
+    )
+    // (row 4: odd final row with single left card, no trailing slot)
+    let _ = mobile_ui::TileRow(
+      col,
+      left=fn(c) {
+        let _ = mobile_ui::CardTile(
+          c,
+          title=fn() { "Zurich Archive" },
+          subtitle=fn() { "Cold Storage" },
+          selected=fn() { chosen.get() == 5 },
+          on_press=fn() { chosen.set(5) },
+        )
+      },
+    )
+  })
+}
+
+///|
+pub fn shots_card_tile(dir : String) -> Int {
+  phone_shots(dir, "card_tile", shots_card_tile_page, w=390.0, h=844.0)
+}

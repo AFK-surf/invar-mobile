@@ -1,0 +1,163 @@
+///| Two-column selectable card tiles (`CardTile`, `TileRow`): a rounded well card (`card_tile_r`, `r_m`) with up to
+///| two lines of semibold `Subheadline` title over a single-line secondary `Footnote` subtitle and an optional trailing
+///| slot (`Badge` or `Spinner`). Selecting a tile fades in a subtle accent tint and a `2pt` accent `chosen_ring` on the
+///| compositor alone (`laid == 0`, `idle_2s == 0`, interruptible from where drawn; Reduce Motion fades). Pressing washes
+///| the well ground on `m_press_in` / `m_press` with `Haptic::Select`. `CardTile` returns its root pressable node so
+///| callers can attach `pressable_hold(tile, ...)` for a context menu.
+///|
+///| `TileRow` pairs two equal-width 50% columns inset by `group_x(w)` (`edge_line_x`) with a `tile_row_gap` gutter and
+///| row spacing; when `right` is omitted (odd last row), an equal-width empty placeholder keeps the left tile from
+///| stretching. Designed to drop directly into `WindowedList` for O(1) virtualised grids.
+
+import "mobile_tokens"
+import "view"
+
+///| One selectable card tile: two-line semibold title over a single-line secondary subtitle and optional trailing slot
+///| (`Badge` / `Spinner`). Returns the root pressable `view::View` so callers can bind `pressable_hold(tile, ...)`.
+#render_thread
+pub fn CardTile(
+  parent : view::View,
+  title~ : () -> String,
+  subtitle~ : () -> String,
+  selected~ : () -> Bool,
+  on_press~ : () -> Unit,
+  trailing? : (view::View) -> Unit,
+  disabled~ : () -> Bool = fn() { false },
+  said_by? : () -> String,
+) -> view::View {
+  let pad = mobile_tokens::card_tile_pad
+  let radius = SurfaceRadius::R(mobile_tokens::card_tile_r)
+  let label = match said_by {
+    Some(f) => f
+    None => title
+  }
+  let value = match said_by {
+    Some(_) => None
+    None => Some(subtitle)
+  }
+  parent.box(fn(tile : view::View) -> Unit {
+    let _ = surface(tile, SurfaceKind::Well, radius~)
+    let _ = pressable(
+      tile,
+      label~,
+      on_press~,
+      feel=PressFeel::None,
+      haptic=Haptic::Select,
+      disabled~,
+      role=view::Role::Button,
+      value?=value,
+      selected~,
+    )
+    pressable_wash(tile, by=tile, feel=PressFeel::Wash(SurfaceKind::Well), radius~)
+    let _ = tile
+    .fills_across(view::Live::Is(true))
+    .grow(view::Live::Is(1.0))
+    .padding(view::Live::Is((pad, pad, pad, pad)))
+    .gap(view::Live::Is(mobile_tokens::card_tile_gap))
+    .lies_along(view::Live::Is(view::Lies::Between))
+    .group_alpha(view::Live::By(fn() {
+      let base = if disabled() { mobile_tokens::press_off_alpha } else { 1.0 }
+      base * menu_trigger_alpha(tile)
+    }))
+    let chosen_way = mobile_tokens::way_on(tile, selected, tint_by=fn() {
+      let th = mobile_tokens::theme(tile)
+      mobile_tokens::fade_tint(surface_fill_here(tile), th.accent)
+    })
+    // (subtle accent wash behind content while selected: translucent so pressable_wash still shows underneath)
+    let _ = Surface(
+      tile,
+      kind=SurfaceKind::Well,
+      radius~,
+      tells=false,
+      fill_by=fn() {
+        let th = mobile_tokens::theme(tile)
+        mobile_tokens::with_alpha(th.accent, if th.dark { mobile_tokens::tinted_dark } else { mobile_tokens::tinted_light })
+      },
+      children=fn(_s : view::View) -> Unit { () },
+    )
+    .over(view::Live::Is(true), edges=(Some(0.0), Some(0.0), Some(0.0), Some(0.0)))
+    .points(view::Live::Is(false))
+    .alpha(view::Live::By(fn() { chosen_way.shown(tile) }))
+    // (title area: reserved at least two lines of Subheadline so sibling tiles stay level)
+    let _ = tile.box(fn(head : view::View) -> Unit {
+      let _ = head
+      .fills_across(view::Live::Is(true))
+      .min_height(view::Live::By(fn() { Some(mobile_tokens::card_tile_title_min_h()) }))
+      let _ = Label(
+        head,
+        text=title,
+        style=mobile_tokens::TextStyle::Subheadline,
+        weight=mobile_tokens::w_commit,
+        ink=Ink::Primary,
+        lines=Lines::Max(mobile_tokens::card_tile_title_lines),
+        shrinks=true,
+      )
+    })
+    // (footer row: single-line secondary subtitle on the left, optional trailing slot on the right)
+    let _ = tile.box(fn(foot : view::View) -> Unit {
+      let _ = foot
+      .row(view::Live::Is(true))
+      .fills_across(view::Live::Is(true))
+      .min_height(view::Live::By(fn() { Some(mobile_tokens::card_tile_foot_min_h()) }))
+      .gap(view::Live::Is(mobile_tokens::card_tile_foot_gap))
+      .lines_up(view::Live::Is(Some(view::Along::Middle)))
+      let _ = Label(
+        foot,
+        text=subtitle,
+        style=mobile_tokens::TextStyle::Footnote,
+        weight=mobile_tokens::w_regular,
+        ink=Ink::Secondary,
+        lines=Lines::One,
+      ).grow(view::Live::Is(1.0))
+      match trailing {
+        Some(make) => {
+          let _ = foot.box(fn(slot : view::View) -> Unit {
+            let _ = slot.shrink(view::Live::Is(0.0)).center()
+            make(slot)
+          })
+        }
+        None => ()
+      }
+    })
+    // (2pt accent ring drawn over the card's edge while selected, compositor-only)
+    let _ = tile.box(fn(ring : view::View) -> Unit {
+      let _ = chosen_ring(ring, radius=mobile_tokens::card_tile_r, width=mobile_tokens::card_tile_ring)
+      .over(view::Live::Is(true), edges=(Some(0.0), Some(0.0), Some(0.0), Some(0.0)))
+      .points(view::Live::Is(false))
+      .alpha(view::Live::By(fn() { chosen_way.shown(ring) }))
+    })
+  })
+}
+
+///| A two-column row of equal-width tiles inset by `group_x(w)` (`edge_line_x`) with `tile_row_gap` between columns and
+///| under the row. When `right` is `None` (odd final row), an equal-width empty placeholder keeps `left` at 50% width.
+#render_thread
+pub fn TileRow(
+  parent : view::View,
+  left~ : (view::View) -> Unit,
+  right? : (view::View) -> Unit,
+) -> view::View {
+  parent.box(fn(row : view::View) -> Unit {
+    let _ = row
+    .row(view::Live::Is(true))
+    .fills_across(view::Live::Is(true))
+    .gap(view::Live::Is(mobile_tokens::tile_row_gap))
+    .padding(view::Live::By(fn() {
+      let x = edge_line_x(row, mobile_tokens::group_x)
+      (x, 0.0, x, mobile_tokens::tile_row_gap)
+    }))
+    let _ = row.box(fn(l : view::View) -> Unit {
+      let _ = gives_way(l)
+      left(l)
+    })
+    let _ = row.box(fn(r : view::View) -> Unit {
+      let _ = gives_way(r)
+      match right {
+        Some(make) => make(r)
+        None => {
+          let _ = r.points(view::Live::Is(false))
+        }
+      }
+    })
+  })
+}

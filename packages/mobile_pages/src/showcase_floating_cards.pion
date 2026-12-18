@@ -79,6 +79,31 @@ fn floating_cards_rows(col : view::View, cards : FloatingCards, zh : Bool) -> Un
       on_confirm=fn() { },
     )
   })
+  let _ = mobile_ui::Gap(col, step=mobile_tokens::Spacing::Xl)
+  let picked = signals::signal(0)
+  let _ = mobile_ui::TileRow(
+    col,
+    left=fn(c) {
+      let _ = mobile_ui::CardTile(
+        c,
+        title=fn() { if zh { "东京计算节点 01" } else { "Tokyo Cluster 01" } },
+        subtitle=fn() { if zh { "标准型" } else { "Standard" } },
+        selected=fn() { picked.get() == 0 },
+        on_press=fn() { picked.set(0) },
+        trailing=fn(s) { let _ = mobile_ui::Badge(s, kind=fn() { mobile_ui::BadgeKind::Count("24 ms") }, tone=mobile_ui::Ink::Positive) },
+      )
+    },
+    right=fn(c) {
+      let _ = mobile_ui::CardTile(
+        c,
+        title=fn() { if zh { "新加坡节点 02" } else { "Singapore Cluster 02" } },
+        subtitle=fn() { if zh { "专用型" } else { "Dedicated" } },
+        selected=fn() { picked.get() == 1 },
+        on_press=fn() { picked.set(1) },
+        trailing=fn(s) { let _ = mobile_ui::Badge(s, kind=fn() { mobile_ui::BadgeKind::Count("52 ms") }, tone=mobile_ui::Ink::Positive) },
+      )
+    },
+  )
 }
 
 ///| The cards of `cards` over all of `root`: the formula's accessory while it is written, the inspector, the reaction

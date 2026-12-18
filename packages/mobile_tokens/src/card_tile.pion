@@ -1,0 +1,39 @@
+///| Two-column selectable card tiles (`CardTile`, `TileRow`): a rounded well card with a two-line semibold title over
+///| a single-line footnote subtitle and an optional trailing slot (badge or spinner), ringed in the accent when chosen.
+
+///| A card tile's corners: a control's box (`r_m`), matching `ChoiceTiles`.
+pub let card_tile_r : Double = r_m
+
+///| A card tile's inner padding.
+pub let card_tile_pad : Double = sp_12
+
+///| The vertical room between a card tile's title area and its footer row.
+pub let card_tile_gap : Double = sp_8
+
+///| The horizontal room between a card tile's subtitle and its trailing slot.
+pub let card_tile_foot_gap : Double = sp_8
+
+///| The accent ring's width round a selected card tile (reuses `choice_tile_ring`).
+pub let card_tile_ring : Double = choice_tile_ring
+
+///| The maximum lines a card tile's title wraps to.
+pub let card_tile_title_lines : Int = 2
+
+///| The room between the two columns (and rows) of a `TileRow`.
+pub let tile_row_gap : Double = sp_12
+
+///| The minimum height reserved for a card tile's title area (two lines of `Subheadline`, scaled by Dynamic Type),
+///| keeping sibling tiles aligned even when one title fits on a single line.
+pub fn card_tile_title_min_h() -> Double {
+  TextStyle::Subheadline.line() * card_tile_title_lines.to_double() * type_scale()
+}
+
+///| The minimum height reserved for a card tile's footer row (at least an inline badge or one `Footnote` line, scaled
+///| by Dynamic Type), keeping tiles with and without a trailing badge the same height.
+pub fn card_tile_foot_min_h() -> Double {
+  let line = TextStyle::Footnote.line() * type_scale()
+  if line > badge_count_h { line } else { badge_count_h }
+}
+
+///| The estimated height of a `TileRow` holding `CardTile`s at 1x text scale (for `WindowedRows::Estimated`).
+pub let tile_row_est_h : Double = card_tile_pad * 2.0 + TextStyle::Subheadline.line() * 2.0 + card_tile_gap + badge_count_h + tile_row_gap

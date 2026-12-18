@@ -21,7 +21,7 @@
 ///|                            promo_stage, guide_step, walkthrough, feature_promo,
 ///|                            markdown_editor, agent_composer, showcase, composer_addons, dock_window,
 ///|                            question_card, stacked_menu, a_icon_morph, liquid_glass,
-///|                            tooltip, slide_action
+///|                            tooltip, slide_action, card_tile
 
 import "film"
 import "host"
@@ -166,6 +166,7 @@ fn main() -> Int {
     ("liquid_glass", shots_liquid_glass),
     ("tooltip", shots_tooltip),
     ("slide_action", shots_slide_action),
+    ("card_tile", shots_card_tile),
   ]
   let mut failed = 0
   for r in runs {

@@ -1,0 +1,313 @@
+import "mobile_audit"
+import "mobile_tokens"
+import "signals"
+import "ui"
+import "view"
+
+///| A phone `w` wide in a theme and system, holding `body` under a top offset.
+fn card_tile_test_phone(
+  body : (view::View) -> Unit,
+  w~ : Double = 390.0,
+  dark~ : Bool = false,
+  android~ : Bool = false,
+) -> ui::Tester {
+  let t = ui::Tester::tree(fn(root : view::View) {
+    let _ = root.box(fn(p : view::View) -> Unit {
+      mobile_tokens::provide_theme(p, fn() { dark })
+      mobile_tokens::provide_platform(p, if android { mobile_tokens::MobilePlatform::Android } else { mobile_tokens::MobilePlatform::Ios })
+      mobile_tokens::provide_safe_area(p, 59.0, 34.0)
+      let _ = p.fill().padding(view::Live::Is((0.0, 80.0, 0.0, 0.0))).ground(view::Live::By(fn() { mobile_tokens::theme(p).canvas }))
+      body(p)
+    })
+  }, w~, h=844.0, platform=if android { 2 } else { 1 }, dark~)
+  t.set_a11y(true)
+  let _ = t.frames(4, ms=16.0)
+  t
+}
+
+///| Visible selected rings (alpha > 0.5) drawn in `t`.
+fn card_tile_test_rings(t : ui::Tester, th : mobile_tokens::Theme) -> Array[view::Drawn] {
+  let out : Array[view::Drawn] = []
+  for d in t.drawn() {
+    if d.edge == (mobile_tokens::card_tile_ring, th.accent) && mobile_audit::seen_alpha(d) > 0.5 {
+      out.push(d)
+    }
+  }
+  out
+}
+
+///| Well-filled tile boxes drawn in `t`.
+fn card_tile_test_tiles(t : ui::Tester, th : mobile_tokens::Theme) -> Array[view::Drawn] {
+  let out : Array[view::Drawn] = []
+  for d in t.drawn() {
+    if d.ground == th.well && d.radius == mobile_tokens::card_tile_r {
+      out.push(d)
+    }
+  }
+  out
+}
+
+test "card_tile: light and dark across iOS and Android pass assert_mobile_native, equal column widths and heights, selected ring and disabled state" {
+  for android in [false, true] {
+    for dark in [false, true] {
+      let th = mobile_tokens::Theme::of(dark)
+      let chosen = signals::signal(0)
+      let disabled_hits = signals::ref_new(0)
+      let t = card_tile_test_phone(fn(p : view::View) -> Unit {
+        let _ = TileRow(
+          p,
+          left=fn(c) {
+            let _ = CardTile(
+              c,
+              title=fn() { "Tokyo Cluster 01" },
+              subtitle=fn() { "Standard" },
+              selected=fn() { chosen.get() == 0 },
+              on_press=fn() { chosen.set(0) },
+              trailing=fn(s) { let _ = Badge(s, kind=fn() { BadgeKind::Count("24 ms") }, tone=Ink::Positive) },
+            )
+          },
+          right=fn(c) {
+            let _ = CardTile(
+              c,
+              title=fn() { "Singapore High-Capacity Compute Cluster 02" },
+              subtitle=fn() { "Dedicated" },
+              selected=fn() { chosen.get() == 1 },
+              on_press=fn() { chosen.set(1) },
+              trailing=fn(s) { let _ = Badge(s, kind=fn() { BadgeKind::Count("142 ms") }, tone=Ink::Warning) },
+            )
+          },
+        )
+        let _ = TileRow(
+          p,
+          left=fn(c) {
+            let _ = CardTile(
+              c,
+              title=fn() { "Frankfurt Edge 03" },
+              subtitle=fn() { "Maintenance" },
+              selected=fn() { false },
+              on_press=fn() { disabled_hits.v = disabled_hits.v + 1 },
+              disabled=fn() { true },
+              trailing=fn(s) { let _ = Badge(s, kind=fn() { BadgeKind::Text("Offline") }, tone=Ink::Danger) },
+            )
+          },
+        )
+      }, dark~, android~)
+      let tiles = card_tile_test_tiles(t, th)
+      debug_assert(tiles.length() == 3, "three tiles drawn: \{tiles.length()}")
+      let expected_w = (390.0 - 2.0 * mobile_tokens::group_x(390.0) - mobile_tokens::tile_row_gap) / 2.0
+      for i, d in tiles {
+        debug_assert((d.w - expected_w).abs() < 1.0, "tile \{i} width \{d.w} vs \{expected_w}")
+      }
+      // (left and right in row 0 share exact same height and y)
+      debug_assert((tiles[0].h - tiles[1].h).abs() < 0.5 && (tiles[0].y - tiles[1].y).abs() < 0.5, "row 0 level: \{tiles[0].h} vs \{tiles[1].h}")
+      // (odd last row left tile stays 50% width, never stretched)
+      debug_assert((tiles[2].w - tiles[0].w).abs() < 0.5 && (tiles[2].x - tiles[0].x).abs() < 0.5, "odd last row keeps 50% width: \{tiles[2].w} vs \{tiles[0].w}")
+      // (selected ring on tile 0)
+      let rings = card_tile_test_rings(t, th)
+      debug_assert(rings.length() == 1 && (rings[0].x - tiles[0].x).abs() < 0.5 && (rings[0].w - tiles[0].w).abs() < 0.5, "ring round tile 0")
+      // (disabled tile ignores presses)
+      t.touch(0, tiles[2].x + tiles[2].w / 2.0, tiles[2].y + tiles[2].h / 2.0)
+      let _ = t.frames(2, ms=16.0)
+      t.touch(2, tiles[2].x + tiles[2].w / 2.0, tiles[2].y + tiles[2].h / 2.0)
+      let _ = t.frames(4, ms=16.0)
+      debug_assert(disabled_hits.v == 0, "disabled tile ignores press")
+      mobile_audit::assert_mobile_native(t, android~, label="card_tile android=\{android} dark=\{dark}")
+      mobile_audit::assert_idle_quiet(t, label="card_tile at rest")
+      t.dispose()
+    }
+  }
+}
+
+test "card_tile: selection toggle is compositor-only (laid == 0) and settles with zero idle frames" {
+  let chosen = signals::signal(0)
+  let t = card_tile_test_phone(fn(p : view::View) -> Unit {
+    let _ = TileRow(
+      p,
+      left=fn(c) {
+        let _ = CardTile(
+          c,
+          title=fn() { "Region Alpha" },
+          subtitle=fn() { "Standard" },
+          selected=fn() { chosen.get() == 0 },
+          on_press=fn() { chosen.set(0) },
+        )
+      },
+      right=fn(c) {
+        let _ = CardTile(
+          c,
+          title=fn() { "Region Beta" },
+          subtitle=fn() { "Dedicated" },
+          selected=fn() { chosen.get() == 1 },
+          on_press=fn() { chosen.set(1) },
+        )
+      },
+    )
+  })
+  t.set_frame_period(1000.0 / 120.0)
+  let _ = t.frames(4, ms=16.0)
+  let th = mobile_tokens::Theme::light()
+  let _ = mobile_audit::assert_motion_composited(t, during=fn() { t.click(view::Role::Button, label="Region Beta") }, frames=30, label="card_tile select toggle")
+  let _ = t.frames(60, ms=1000.0 / 120.0)
+  debug_assert(chosen.untracked() == 1, "Region Beta selected")
+  let rings = card_tile_test_rings(t, th)
+  let tiles = card_tile_test_tiles(t, th)
+  debug_assert(rings.length() == 1 && (rings[0].x - tiles[1].x).abs() < 0.5, "ring moved to tile 1")
+  mobile_audit::assert_idle_quiet(t, label="card_tile after toggle")
+  t.dispose()
+}
+
+test "card_tile: widths 320, 360, 390, 430 with long English and Chinese copy under Dynamic Type 1.3 never clip or overlap and keep sibling tiles level" {
+  for w in [320.0, 360.0, 390.0, 430.0] {
+    for copy in [
+      ("High-Availability Primary Cluster West Coast Edition", "Dedicated Compute", "Short", "Standard"),
+      ("东京核心高可用计算集群一区超长名称测试文案", "标准计算实例", "新加坡节点", "专用型"),
+    ] {
+      let (t1, s1, t2, s2) = copy
+      let t = card_tile_test_phone(fn(p : view::View) -> Unit {
+        let _ = TileRow(
+          p,
+          left=fn(c) {
+            let _ = CardTile(
+              c,
+              title=fn() { t1 },
+              subtitle=fn() { s1 },
+              selected=fn() { true },
+              on_press=fn() { () },
+              trailing=fn(s) { let _ = Badge(s, kind=fn() { BadgeKind::Count("38 ms") }, tone=Ink::Positive) },
+            )
+          },
+          right=fn(c) {
+            let _ = CardTile(
+              c,
+              title=fn() { t2 },
+              subtitle=fn() { s2 },
+              selected=fn() { false },
+              on_press=fn() { () },
+              trailing=fn(s) { let _ = Badge(s, kind=fn() { BadgeKind::Count("412 ms") }, tone=Ink::Warning) },
+            )
+          },
+        )
+      }, w~)
+      t.set_font_scale(1.3)
+      let _ = t.frames(4, ms=16.0)
+      let th = mobile_tokens::Theme::light()
+      let tiles = card_tile_test_tiles(t, th)
+      debug_assert(tiles.length() == 2, "two tiles at \{w}")
+      debug_assert((tiles[0].w - tiles[1].w).abs() < 0.5 && (tiles[0].h - tiles[1].h).abs() < 0.5, "equal size at \{w}: \{tiles[0].w}x\{tiles[0].h} vs \{tiles[1].w}x\{tiles[1].h}")
+      mobile_audit::assert_mobile_native(t, label="card_tile width=\{w} dt=1.3")
+      t.dispose()
+    }
+  }
+}
+
+test "card_tile: returned view supports pressable_hold for context menu" {
+  let held = signals::ref_new(0)
+  let pressed = signals::ref_new(0)
+  let t = card_tile_test_phone(fn(p : view::View) -> Unit {
+    let _ = TileRow(
+      p,
+      left=fn(c) {
+        let tile = CardTile(
+          c,
+          title=fn() { "Holdable Tile" },
+          subtitle=fn() { "Standard" },
+          selected=fn() { false },
+          on_press=fn() { pressed.v = pressed.v + 1 },
+        )
+        pressable_hold(tile, fn(_v) { held.v = held.v + 1 })
+      },
+    )
+  })
+  let th = mobile_tokens::Theme::light()
+  let tiles = card_tile_test_tiles(t, th)
+  debug_assert(tiles.length() == 1, "one tile")
+  let cx = tiles[0].x + tiles[0].w / 2.0
+  let cy = tiles[0].y + tiles[0].h / 2.0
+  t.touch(0, cx, cy)
+  let _ = t.frames(45, ms=16.0)
+  t.touch(2, cx, cy)
+  let _ = t.frames(30, ms=16.0)
+  debug_assert(held.v == 1, "pressable_hold fired once: \{held.v}")
+  mobile_audit::assert_idle_quiet(t, label="card_tile after hold")
+  t.dispose()
+}
+
+test "card_tile: TileRow inside WindowedList virtualises 500 items (250 rows) with O(1) nodes and laid == 0 while scrolling" {
+  let total = 500
+  let row_count = (total + 1) / 2
+  let keys_arr : Array[String] = []
+  for i = 0; i < row_count; i = i + 1 {
+    keys_arr.push("row-\{i}")
+  }
+  let keys = signals::signal(keys_arr)
+  let made = signals::ref_new(0)
+  let chosen = signals::signal("row-0-L")
+  let scroll = view::Scroll::list()
+  let t = ui::Tester::tree(fn(root : view::View) {
+    let _ = root.box(fn(p : view::View) -> Unit {
+      mobile_tokens::provide_theme(p, fn() { false })
+      mobile_tokens::provide_platform(p, mobile_tokens::MobilePlatform::Ios)
+      mobile_tokens::provide_safe_area(p, 59.0, 34.0)
+      let _ = p.fill().ground(view::Live::By(fn() { mobile_tokens::theme(p).canvas }))
+      let _ = WindowedList(
+        p,
+        keys=fn() { keys.get() },
+        scroll~,
+        rows=WindowedRows::Estimated(mobile_tokens::tile_row_est_h),
+        top=fn(_v) { 60.0 },
+        foot=fn(_v) { 34.0 },
+        row=fn(r : view::View, key : () -> String) -> Unit {
+          made.v = made.v + 1
+          let _ = TileRow(
+            r,
+            left=fn(c) {
+              let _ = CardTile(
+                c,
+                title=fn() { "Node \{key()} A" },
+                subtitle=fn() { "Standard" },
+                selected=fn() { chosen.get() == "\{key()}-L" },
+                on_press=fn() { chosen.set("\{key()}-L") },
+                trailing=fn(s) { let _ = Badge(s, kind=fn() { BadgeKind::Count("32 ms") }, tone=Ink::Positive) },
+              )
+            },
+            right=fn(c) {
+              let _ = CardTile(
+                c,
+                title=fn() { "Node \{key()} B" },
+                subtitle=fn() { "Dedicated" },
+                selected=fn() { chosen.get() == "\{key()}-R" },
+                on_press=fn() { chosen.set("\{key()}-R") },
+                trailing=fn(s) { let _ = Badge(s, kind=fn() { BadgeKind::Count("64 ms") }, tone=Ink::Positive) },
+              )
+            },
+          )
+        },
+      )
+    })
+  }, w=390.0, h=844.0, platform=1, dark=false)
+  t.set_a11y(true)
+  t.set_frame_period(1000.0 / 120.0)
+  let _ = t.frames(4, ms=16.0)
+  // (virtualised: only a screenful + buffer of rows are built, far less than 250)
+  debug_assert(made.v > 0 && made.v < 30, "O(1) virtualised rows built: \{made.v}")
+  // (scroll down and verify laid == 0 during steady drag frames)
+  let x = 200.0
+  let y0 = 700.0
+  t.touch(0, x, y0)
+  let _ = t.frame(ms=16.0)
+  for k = 1; k <= 10; k = k + 1 {
+    t.touch(1, x, y0 - k.to_double() * 24.0)
+    let _ = t.frame(ms=16.0)
+  }
+  t.touch(2, x, y0 - 240.0)
+  let _ = t.frames(40, ms=16.0)
+  debug_assert(scroll.drawn_now() > 100.0, "list scrolled: y=\{scroll.drawn_now()}")
+  // (steady scroll frames after warm-up lay nothing out when staying within reused window)
+  let _ = mobile_audit::assert_motion_composited(t, during=fn() {
+    t.touch(0, x, 500.0)
+    t.touch(1, x, 460.0)
+    t.touch(2, x, 460.0)
+  }, frames=10, label="windowed tile grid scroll")
+  mobile_audit::assert_idle_quiet(t, label="windowed tile grid at rest")
+  t.dispose()
+}
