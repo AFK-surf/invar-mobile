@@ -1,25 +1,25 @@
 {
   "deltas": {
-    "88fcff5eb781": {
-      "u": "./deltas/88fcff5eb781-5cea3ac42d2c.delta",
-      "gz": "./deltas/88fcff5eb781-5cea3ac42d2c.delta.gzb",
-      "b": 154636,
-      "gzB": 153238
+    "5cea3ac42d2c": {
+      "u": "./deltas/5cea3ac42d2c-2b48370c9ef7.delta",
+      "gz": "./deltas/5cea3ac42d2c-2b48370c9ef7.delta.gzb",
+      "b": 699526,
+      "gzB": 698754
     }
   },
   "host": {
-    "u": "./host.91e3798e50eb.js",
-    "gz": "./host.91e3798e50eb.js.gzb",
-    "b": 453544,
-    "gzB": 146756,
-    "h": "91e3798e50eb"
+    "u": "./host.de4e22c69b7a.js",
+    "gz": "./host.de4e22c69b7a.js.gzb",
+    "b": 462126,
+    "gzB": 149462,
+    "h": "de4e22c69b7a"
   },
   "webgpu": {
-    "u": "./host_webgpu.943bfd791a42.js",
-    "gz": "./host_webgpu.943bfd791a42.js.gzb",
-    "b": 321118,
-    "gzB": 85517,
-    "h": "943bfd791a42"
+    "u": "./host_webgpu.ad40de46d46f.js",
+    "gz": "./host_webgpu.ad40de46d46f.js.gzb",
+    "b": 321429,
+    "gzB": 85600,
+    "h": "ad40de46d46f"
   },
   "rt": {
     "u": "./pion_wasm_rt_web.42e523055b3d.mjs",
@@ -29,19 +29,19 @@
     "h": "42e523055b3d"
   },
   "bridge": {
-    "u": "./pion_host_bridge.1ce2427fc867.mjs",
-    "gz": "./pion_host_bridge.1ce2427fc867.mjs.gzb",
-    "b": 64155,
-    "gzB": 19116,
-    "h": "1ce2427fc867"
+    "u": "./pion_host_bridge.2564199b505d.mjs",
+    "gz": "./pion_host_bridge.2564199b505d.mjs.gzb",
+    "b": 64521,
+    "gzB": 19182,
+    "h": "2564199b505d"
   },
   "wasm": {
-    "u": "./mobile_playground.5cea3ac42d2c.wasm",
-    "gz": "./mobile_playground.5cea3ac42d2c.wasm.gzb",
-    "b": 6622336,
-    "gzB": 2404588,
-    "h": "5cea3ac42d2c",
-    "sha": "5cea3ac42d2c131181d1ce838362a457c0278d3f1b2f67e079563daa415f761a"
+    "u": "./mobile_playground.2b48370c9ef7.wasm",
+    "gz": "./mobile_playground.2b48370c9ef7.wasm.gzb",
+    "b": 6685851,
+    "gzB": 2430458,
+    "h": "2b48370c9ef7",
+    "sha": "2b48370c9ef7a1bb87c506595f2a93702d70eb1df00e7c5510e5cfb5b3915216"
   },
   "deltaMod": {
     "u": "./wasm_delta.d3ed9c44e25e.mjs",
