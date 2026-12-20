@@ -12,7 +12,7 @@
 ///| It takes no press.
 ///|
 ///| A step may carry a picture (`TimelineItem.shot`, a screenshot): a `Thumbnail` `timeline_shot_h` tall under its time,
-///| on the words' column, `r_s` round, named `shot_label` (else the step's title). With `on_shot` it is a target that
+///| on the words' column, `r_s` round, named `shot_label` (else "Screenshot": the step's title is already said). With `on_shot` it is a target that
 ///| tells `on_shot` the view it stands in (to open an `ImageViewer` from it); without, a picture alone. The words are
 ///| hidden from a screen reader one by one (the step says them), so the picture is reached on its own.
 ///|
@@ -196,6 +196,8 @@ pub fn TimelineStep(
     let mark = mobile_tokens::timeline_mark
     let gap = mobile_tokens::timeline_rail_gap
     let rail_x = mobile_tokens::page_x + (mobile_tokens::row_lead - mobile_tokens::timeline_rail_w) / 2.0
+    // (the picture fades in as a step gains one, from where it stands; a step first drawn with one has it at once)
+    let shot_way = mobile_tokens::way_on(r, fn() { shot() != "" }, spec=mobile_tokens::m_choose)
     let _ = r
     .row(view::Live::Is(true))
     .shrink(view::Live::Is(0.0))
@@ -251,12 +253,15 @@ pub fn TimelineStep(
       .height(view::Live::By(fn() { if time() == "" { Some(0.0) } else { None } }))
       // (the step's picture under its words, a small thumbnail: opened from itself by `on_shot`)
       let _ = col.show(fn() { shot() != "" }, at_once=true, fn(pic : view::View) -> Unit {
-        let _ = pic.margin(view::Live::Is((0.0, mobile_tokens::timeline_shot_gap, 0.0, 0.0)))
+        let _ = pic
+        .margin(view::Live::Is((0.0, mobile_tokens::timeline_shot_gap, 0.0, 0.0)))
+        .alpha(view::Live::By(fn() { shot_way.shown(pic) }))
         let _ = Thumbnail(
           pic,
           source=shot,
           size=ThumbnailSize::Tall(mobile_tokens::timeline_shot_h, mobile_tokens::timeline_shot_aspect),
-          label=fn() { if shot_label() == "" { title() } else { shot_label() } },
+          rimmed=true,
+          label=fn() { if shot_label() == "" { "Screenshot" } else { shot_label() } },
           on_press?=match on_shot { Some(f) => Some(fn() { f(pic) }) None => None },
         )
       })

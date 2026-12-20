@@ -766,3 +766,73 @@ test "m_timeline: a step's screenshot stands under its words at 52, 120 tall, 12
     t.dispose()
   }
 }
+
+test "m_timeline: a step gaining a screenshot fades it in from where it stands, laid out once, then rests; first drawn with one it is there at once" {
+  let steps = signals::signal([TimelineItem::new("a", "Open app", StepState::Complete, time="open_app"), TimelineItem::new("b", "Tap Order", StepState::Active)])
+  let t = ui::Tester::tree(fn(root : view::View) {
+    let _ = root.box(fn(p : view::View) -> Unit {
+      mobile_tokens::provide_theme(p, fn() { false })
+      mobile_tokens::provide_platform(p, mobile_tokens::MobilePlatform::Ios)
+      let _ = p.fill().ground(view::Live::By(fn() { mobile_tokens::theme(p).canvas })).padding(view::Live::Is((0.0, 40.0, 0.0, 0.0)))
+      let _ = Timeline(p, steps=fn() { steps.get() })
+    })
+  }, w=393.0, h=852.0, platform=1, images=[("shots/a.jpg", 430, 932)])
+  let _ = t.frames(4, ms=16.0)
+  let shot_alpha = fn() -> Double {
+    let mut a = -1.0
+    for d in t.drawn() {
+      match d.image {
+        Some((s, _, _)) if s == "shots/a.jpg" => a = d.alpha
+        _ => ()
+      }
+    }
+    a
+  }
+  debug_assert(shot_alpha() < 0.0, "none before")
+  steps.set([TimelineItem::new("a", "Open app", StepState::Complete, time="open_app", shot="shots/a.jpg"), TimelineItem::new("b", "Tap Order", StepState::Active)])
+  let _ = t.frames(2, ms=16.0)
+  let early = shot_alpha()
+  let _ = t.frames(40, ms=16.0)
+  debug_assert(early >= 0.0 && early < 1.0, "on its way in: \{early}")
+  debug_assert(shot_alpha() == 1.0, "there: \{shot_alpha()}")
+  mobile_audit::assert_idle_quiet(t, label="a screenshot came")
+  t.dispose()
+}
+
+test "m_timeline: a screenshot at 320 / 390 / 430, in Chinese at Dynamic Type 1.3 and on Android: inside its column, named, one picture" {
+  for w in [320.0, 393.0, 430.0] {
+    for android in [false, true] {
+      let t = ui::Tester::tree(fn(root : view::View) {
+        let _ = root.box(fn(p : view::View) -> Unit {
+          mobile_tokens::provide_theme(p, fn() { false })
+          mobile_tokens::provide_platform(p, if android { mobile_tokens::MobilePlatform::Android } else { mobile_tokens::MobilePlatform::Ios })
+          let _ = p.fill().ground(view::Live::By(fn() { mobile_tokens::theme(p).canvas })).padding(view::Live::Is((0.0, 40.0, 0.0, 0.0)))
+          let _ = Timeline(p, steps=fn() {
+            [
+              TimelineItem::new("a", "打开咖啡店的应用，进入点单页面并选择最近订购过的饮品", StepState::Complete, time="第 12 张照片太小，冲成 20 × 30 cm 会模糊", shot="shots/a.jpg", shot_label="点单页"),
+              TimelineItem::new("b", "Tap Order", StepState::Active, shot="shots/a.jpg"),
+            ]
+          }, speech=TimelineSpeech::chinese(), on_shot=fn(_) { () })
+        })
+      }, w=w, h=852.0, platform=if android { 2 } else { 1 }, images=[("shots/a.jpg", 430, 932)])
+      ui::set_font_scale(Some(1.3))
+      let _ = t.frames(6, ms=16.0)
+      let mut n = 0
+      for d in t.drawn() {
+        match d.image {
+          Some((s, _, _)) if s == "shots/a.jpg" => {
+            n = n + 1
+            debug_assert(d.x >= 52.0 - 0.01 && d.x + d.w <= w + 0.01, "inside the window at \{w}: \{d.x} \{d.w}")
+          }
+          _ => ()
+        }
+      }
+      debug_assert(n == 2, "both pictures drawn at \{w}: \{n}")
+      t.click(view::Role::Button, label="点单页")
+      let _ = t.frames(30, ms=16.0)
+      mobile_audit::assert_idle_quiet(t, label="screenshots at \{w}")
+      ui::set_font_scale(None)
+      t.dispose()
+    }
+  }
+}
