@@ -728,3 +728,41 @@ test "m_timeline: the state is always said unless the step says it carries it: t
   debug_assert(m_section_test_words(t, emoji).length() == 1, "the emoji title drawn whole")
   t.dispose()
 }
+
+test "m_timeline: a step's screenshot stands under its words at 52, 120 tall, 12 round; pressed it says which; a step without one has none" {
+  for dark in [false, true] {
+    let pressed : signals::Ref[Int] = ui::ref_new(0)
+    let t = ui::Tester::tree(fn(root : view::View) {
+      let _ = root.box(fn(p : view::View) -> Unit {
+        mobile_tokens::provide_theme(p, fn() { dark })
+        mobile_tokens::provide_platform(p, mobile_tokens::MobilePlatform::Ios)
+        let _ = p.fill().ground(view::Live::By(fn() { mobile_tokens::theme(p).canvas })).padding(view::Live::Is((0.0, 40.0, 0.0, 0.0)))
+        let _ = Timeline(p, steps=fn() {
+          [
+            TimelineItem::new("a", "Open app", StepState::Complete, time="open_app", shot="shots/a.jpg", shot_label="Home"),
+            TimelineItem::new("b", "Tap Order", StepState::Active),
+          ]
+        }, on_shot=fn(_) { pressed.v = pressed.v + 1 })
+      })
+    }, w=393.0, h=852.0, platform=1, dark~, images=[("shots/a.jpg", 430, 932)])
+    let _ = t.frames(6, ms=16.0)
+    let mut found = 0
+    for d in t.drawn() {
+      match d.image {
+        Some((s, _, _)) if s == "shots/a.jpg" => {
+          found = found + 1
+          debug_assert(m_section_test_near(d.h, mobile_tokens::timeline_shot_h), "the shot is \{mobile_tokens::timeline_shot_h} tall: \{d.h}")
+          debug_assert(m_section_test_near(d.w, mobile_tokens::timeline_shot_h * mobile_tokens::timeline_shot_aspect), "its width follows the proportion: \{d.w}")
+          debug_assert(m_section_test_near(d.x, 52.0), "on the words' column: \{d.x}")
+        }
+        _ => ()
+      }
+    }
+    debug_assert(found == 1, "one picture drawn, the step without a shot has none: \{found}")
+    t.click(view::Role::Button, label="Home")
+    let _ = t.frames(3, ms=16.0)
+    debug_assert(pressed.v == 1, "pressed once: \{pressed.v}")
+    mobile_audit::assert_idle_quiet(t, label="timeline with a shot")
+    t.dispose()
+  }
+}

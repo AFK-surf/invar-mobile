@@ -30,3 +30,12 @@ pub fn timeline_rail_done(th : Theme) -> Int64 {
 
 ///| The current step's title: Callout at `600` (the others at its own `400`).
 pub let timeline_current_weight : Int = w_semibold
+
+///| A step's screenshot: how tall it stands under the step's words, and its proportion (width for height: a phone's screen).
+pub let timeline_shot_h : Double = 120.0
+
+///|
+pub let timeline_shot_aspect : Double = 0.46
+
+///| How far under the step's time the screenshot stands.
+pub let timeline_shot_gap : Double = sp_8

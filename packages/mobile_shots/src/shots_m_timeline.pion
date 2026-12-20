@@ -160,12 +160,29 @@ fn m_timeline_shot_large(p : view::View) -> Unit {
   })
 }
 
+///| An order whose steps carry a screenshot each (`MOBILE_SHOTS_PHOTOS`' `1.jpg` …; the grey without them).
+fn m_timeline_shot_shots(p : view::View) -> Unit {
+  m_section_shot_page(p, "Agent run", fn(col) {
+    let done = mobile_ui::StepState::Complete
+    let _ = mobile_ui::Timeline(col, steps=fn() {
+      [
+        mobile_ui::TimelineItem::new("a", "Open Starbucks", done, time="open_app", shot=shots_a_thumbnail_photo(1), shot_label="Starbucks home"),
+        mobile_ui::TimelineItem::new("b", "Tap the Order tab", done, time="tap", shot=shots_a_thumbnail_photo(2), shot_label="Order tab"),
+        mobile_ui::TimelineItem::new("c", "Pick the Oat Latte", mobile_ui::StepState::Active, time="tap", shot=shots_a_thumbnail_photo(3), shot_label="Drink list"),
+        mobile_ui::TimelineItem::new("d", "Check out", mobile_ui::StepState::Upcoming),
+      ]
+    }, label=fn() { "Steps" }, on_shot=fn(_) { () })
+  })
+}
+
 ///|
 pub fn shots_m_timeline(dir : String) -> Int {
+  shots_a_thumbnail_read()
   let mut failed = phone_shots(dir, "m_timeline-order-zh", m_timeline_shot_zh)
   failed = failed + phone_shots(dir, "m_timeline-order-en", m_timeline_shot_en)
   failed = failed + phone_shots(dir, "m_timeline", m_timeline_shot_body, h=1000.0)
   failed = failed + phone_shots(dir, "m_timeline-sizes", m_timeline_shot_sizes, h=1500.0)
+  failed = failed + phone_shots(dir, "m_timeline-shots", m_timeline_shot_shots, h=1000.0)
   for w in [320.0, 430.0] {
     if !shot(dir, "m_timeline-w\{w.to_int()}", w, 1000.0, false, false, fn(root : view::View) { phone(root, false, false, m_timeline_shot_body) }) {
       failed = failed + 1

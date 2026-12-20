@@ -11,6 +11,11 @@
 ///| under the last. A segment is run (accent) from a done step to a reached one (done, current or failed), else grey.
 ///| It takes no press.
 ///|
+///| A step may carry a picture (`TimelineItem.shot`, a screenshot): a `Thumbnail` `timeline_shot_h` tall under its time,
+///| on the words' column, `r_s` round, named `shot_label` (else the step's title). With `on_shot` it is a target that
+///| tells `on_shot` the view it stands in (to open an `ImageViewer` from it); without, a picture alone. The words are
+///| hidden from a screen reader one by one (the step says them), so the picture is reached on its own.
+///|
 ///| `Timeline`: the steps of `steps` (followed), keyed by `TimelineItem.key`: a step changed changes its own row alone.
 ///| Where each row stands (its number, the count, whether the step after it is reached)
 ///| is worked out from the data in order (`timeline_places`), never from the order the rows were made in, so a step
@@ -42,11 +47,15 @@ pub struct TimelineItem {
   pub state : StepState
   ///| Its title says its state itself ("Printing failed"): read out without the state's name before it.
   pub says_state : Bool
+  ///| A picture of the step (a screenshot; followed by `Thumbnail`): `""` none.
+  pub shot : String
+  ///| What the picture is called, to a screen reader (read where it has one).
+  pub shot_label : String
 }
 
 ///| A step, `key` keeping its row: `time` empty for none.
-pub fn TimelineItem::new(key : String, title : String, state : StepState, time~ : String = "", says_state~ : Bool = false) -> TimelineItem {
-  TimelineItem::{ key, title, time, state, says_state }
+pub fn TimelineItem::new(key : String, title : String, state : StepState, time~ : String = "", says_state~ : Bool = false, shot~ : String = "", shot_label~ : String = "") -> TimelineItem {
+  TimelineItem::{ key, title, time, state, says_state, shot, shot_label }
 }
 
 ///| Where a step stands among the others: its number (from `1`), how many there are, and whether the step after it is
@@ -177,6 +186,9 @@ pub fn TimelineStep(
   time~ : () -> String = fn() { "" },
   speech~ : TimelineSpeech = TimelineSpeech::english(),
   says_state~ : () -> Bool = fn() { false },
+  shot~ : () -> String = fn() { "" },
+  shot_label~ : () -> String = fn() { "" },
+  on_shot? : (view::View) -> Unit,
 ) -> view::View {
   parent.box(fn(r : view::View) -> Unit {
     let line = mobile_tokens::TextStyle::Callout.line()
@@ -216,9 +228,11 @@ pub fn TimelineStep(
         timeline_mark(m, state, mark)
       })
     })
+    // (the words are hidden from a screen reader one by one: the step says them, and the picture under them is a
+    // target of its own)
     let _ = r.box(fn(col : view::View) -> Unit {
-      let _ = gives_way(col).hides(view::Live::Is(true))
-      let _ = Label(
+      let _ = gives_way(col)
+      let name = Label(
         col,
         text=title,
         style=mobile_tokens::TextStyle::Callout,
@@ -229,10 +243,23 @@ pub fn TimelineStep(
         },
         weight_by=fn() { if state() == Active { mobile_tokens::timeline_current_weight } else { mobile_tokens::TextStyle::Callout.weight() } },
       )
+      let _ = name.hides(view::Live::Is(true))
       let when = Label(col, text=time, style=mobile_tokens::TextStyle::Footnote, lines=Lines::Wrap, ink=Ink::Secondary)
       let _ = when
+      .hides(view::Live::Is(true))
       .margin(view::Live::By(fn() { (0.0, if time() == "" { 0.0 } else { mobile_tokens::timeline_line_gap }, 0.0, 0.0) }))
       .height(view::Live::By(fn() { if time() == "" { Some(0.0) } else { None } }))
+      // (the step's picture under its words, a small thumbnail: opened from itself by `on_shot`)
+      let _ = col.show(fn() { shot() != "" }, at_once=true, fn(pic : view::View) -> Unit {
+        let _ = pic.margin(view::Live::Is((0.0, mobile_tokens::timeline_shot_gap, 0.0, 0.0)))
+        let _ = Thumbnail(
+          pic,
+          source=shot,
+          size=ThumbnailSize::Tall(mobile_tokens::timeline_shot_h, mobile_tokens::timeline_shot_aspect),
+          label=fn() { if shot_label() == "" { title() } else { shot_label() } },
+          on_press?=match on_shot { Some(f) => Some(fn() { f(pic) }) None => None },
+        )
+      })
     })
   })
 }
@@ -245,6 +272,7 @@ pub fn Timeline(
   steps~ : () -> Array[TimelineItem],
   label~ : () -> String = fn() { "" },
   speech~ : TimelineSpeech = TimelineSpeech::english(),
+  on_shot? : (view::View) -> Unit,
 ) -> view::View {
   parent.box(fn(list : view::View) -> Unit {
     let _ = list.shrink(view::Live::Is(0.0)).says(view::Live::By(fn() { Some(view::said(view::Role::List, label=label())) }))
@@ -252,7 +280,7 @@ pub fn Timeline(
       row : view::View,
       s : signals::Signal[(TimelineItem, StepPlace)],
     ) -> Unit {
-      let _ = TimelineStep(row, title=fn() { s.get().0.title }, state=fn() { s.get().0.state }, place=fn() { s.get().1 }, time=fn() { s.get().0.time }, speech~, says_state=fn() { s.get().0.says_state })
+      let _ = TimelineStep(row, title=fn() { s.get().0.title }, state=fn() { s.get().0.state }, place=fn() { s.get().1 }, time=fn() { s.get().0.time }, speech~, says_state=fn() { s.get().0.says_state }, shot=fn() { s.get().0.shot }, shot_label=fn() { s.get().0.shot_label }, on_shot?=on_shot)
     })
   })
 }
