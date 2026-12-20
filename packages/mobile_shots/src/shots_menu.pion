@@ -131,12 +131,53 @@ fn bar_body(p : view::View) -> Unit {
   let _ = mobile_ui::ContextMenu(p, host=host)
 }
 
+///| A long 10-item menu in a short landscape viewport (`800×360`): capped inside the safe area and scrollable.
+fn landscape_long_items() -> Array[mobile_ui::MenuItem] {
+  [
+    mobile_ui::MenuItem::new("Jump to chapter", on_press=shots_menu_nothing, icon="list"),
+    mobile_ui::MenuItem::new("Add bookmark", on_press=shots_menu_nothing, icon="bookmark"),
+    mobile_ui::MenuItem::new("Highlight note", on_press=shots_menu_nothing, icon="pencil"),
+    mobile_ui::MenuItem::new("Read aloud", on_press=shots_menu_nothing, icon="bell", section=true),
+    mobile_ui::MenuItem::new("Typography", on_press=shots_menu_nothing, icon="clock"),
+    mobile_ui::MenuItem::new("Page layout", on_press=shots_menu_nothing, icon="folder", checked=true),
+    mobile_ui::MenuItem::new("Search in book", on_press=shots_menu_nothing, icon="search", section=true),
+    mobile_ui::MenuItem::new("Export notes", on_press=shots_menu_nothing, icon="share"),
+    mobile_ui::MenuItem::new("Reader settings", on_press=shots_menu_nothing, icon="settings"),
+    mobile_ui::MenuItem::new("Remove download", on_press=shots_menu_nothing, icon="trash", destructive=true, section=true),
+  ]
+}
+
+///| A landscape screen (`800×360`) with a top-right trigger opening the 10-item menu.
+fn landscape_long_body(p : view::View) -> Unit {
+  shots_menu_page(p, "Chapter 4", ["Morning fog over the bay", "The harbour bell rang twice", "Notes kept in the margin"])
+  let host = mobile_ui::MenuHost::new()
+  trigger(p, host, mobile_tokens::chrome_x, 24.0, true, "more-horizontal", landscape_long_items)
+  let _ = mobile_ui::ContextMenu(p, host=host)
+}
+
+///| Landscape bars (`24dp` top/bottom) before tapping the trigger.
+let landscape_script : String = "system {\"bars\":{\"top\":24,\"bottom\":24,\"left\":0,\"right\":0}}\nwait 50\ntap More\nwait 800"
+
 ///|
 pub fn shots_menu(dir : String) -> Int {
   let mut failed = phone_shots(dir, "menu", sort_body, script=open_script)
   failed = failed + phone_shots(dir, "menu-detail", detail_body, script=open_script)
   failed = failed + phone_shots(dir, "menu-long", long_body, script=open_script)
   failed = failed + phone_shots(dir, "menu-bar", bar_body, script=bar_script)
+  for look in [(false, true, "light-android"), (true, true, "dark-android"), (false, false, "light-ios")] {
+    let (dark, android, tag) = look
+    if !shot(dir, "menu-landscape-\{tag}", 800.0, 360.0, dark, android, fn(root : view::View) {
+      let _ = root.box(fn(p : view::View) -> Unit {
+        mobile_tokens::provide_theme(p, fn() { dark })
+        mobile_tokens::provide_platform(p, if android { mobile_tokens::MobilePlatform::Android } else { mobile_tokens::MobilePlatform::Ios })
+        mobile_tokens::provide_safe_area(p, 24.0, 24.0)
+        let _ = p.fill().ground(view::Live::By(fn() { mobile_tokens::theme(p).canvas }))
+        landscape_long_body(p)
+      })
+    }, script=landscape_script) {
+      failed = failed + 1
+    }
+  }
   for glass in [false, true] {
     let name = if glass { "menu-bar-glass" } else { "menu-bar-solid" }
     if !shot(dir, name, phone_w, phone_h, false, false, fn(root : view::View) {
