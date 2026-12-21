@@ -1677,3 +1677,145 @@ test "menu: opened by a control standing nearer the side than menu_gap, the card
     t.dispose()
   }
 }
+
+///| A 10-item menu (~500pt tall) that overflows a `360pt`-tall landscape viewport.
+fn menu_test_long_items(log : Array[String]) -> Array[MenuItem] {
+  [
+    MenuItem::new("Jump to chapter", on_press=fn() { log.push("item-1") }, icon="list"),
+    MenuItem::new("Add bookmark", on_press=fn() { log.push("item-2") }, icon="bookmark"),
+    MenuItem::new("Highlight note", on_press=fn() { log.push("item-3") }, icon="pencil"),
+    MenuItem::new("Read aloud", on_press=fn() { log.push("item-4") }, icon="bell", section=true),
+    MenuItem::new("Typography", on_press=fn() { log.push("item-5") }, icon="clock"),
+    MenuItem::new("Page layout", on_press=fn() { log.push("item-6") }, icon="folder", checked=true),
+    MenuItem::new("Search in book", on_press=fn() { log.push("item-7") }, icon="search", section=true),
+    MenuItem::new("Export notes", on_press=fn() { log.push("item-8") }, icon="share"),
+    MenuItem::new("Reader settings", on_press=fn() { log.push("item-9") }, icon="settings"),
+    MenuItem::new("Remove download", on_press=fn() { log.push("item-10") }, icon="trash", destructive=true, section=true),
+  ]
+}
+
+///| Drag vertically upward inside the menu card in small steps so touch slop is crossed and the scroll claims it.
+fn menu_test_drag_up(t : ui::Tester, x : Double, y0 : Double, dy : Double, steps : Int) -> Unit {
+  t.touch(0, x, y0)
+  let _ = t.frame(ms=16.0)
+  for i = 1; i <= steps; i = i + 1 {
+    let frac = i.to_double() / steps.to_double()
+    t.touch(1, x, y0 - dy * frac)
+    let _ = t.frame(ms=16.0)
+  }
+  t.touch(2, x, y0 - dy)
+  let _ = t.frames(10, ms=16.0)
+}
+
+test "menu: in a short landscape viewport (800x360, Android and iOS), a 10-item menu is capped inside the safe area, scrolls without firing on_press, lets the last item be tapped, and keeps laid==0 and idle_2s==0" {
+  for android in [true, false] {
+    let log : Array[String] = []
+    let host = MenuHost::new()
+    let safe_t = 24.0
+    let safe_b = 24.0
+    let vh = 360.0
+    let t = ui::Tester::tree(fn(root : view::View) {
+      let _ = root.box(fn(p : view::View) -> Unit {
+        mobile_tokens::provide_theme(p, fn() { false })
+        mobile_tokens::provide_platform(p, if android { mobile_tokens::MobilePlatform::Android } else { mobile_tokens::MobilePlatform::Ios })
+        mobile_tokens::provide_safe_area(p, safe_t, safe_b)
+        let _ = p.fill().ground(view::Live::By(fn() { mobile_tokens::theme(p).canvas }))
+        let _ = p.box(fn(b : view::View) -> Unit {
+          let s = if android { 48.0 } else { 44.0 }
+          let _ = b
+          .over(view::Live::Is(true), edges=(Some(800.0 - 16.0 - s), Some(safe_t), None, None))
+          .width(view::Live::Is(Some(s)))
+          .height(view::Live::Is(Some(s)))
+          .says(view::Live::Is(Some(view::said(view::Role::Button, label="More"))))
+          .on_press(fn() { host.show(b, menu_test_long_items(log)) })
+        })
+        let _ = ContextMenu(p, host=host)
+      })
+    }, w=800.0, h=vh, platform=if android { 2 } else { 1 })
+    t.post("system", "{\"bars\":{\"top\":24,\"bottom\":24,\"left\":0,\"right\":0}}")
+    let _ = t.frames(4, ms=16.0)
+    // Open animation must be compositor-only (`laid == 0`) and host-driven.
+    let opened = mobile_audit::assert_motion_composited(t, during=fn() { t.click(view::Role::Button, label="More") }, frames=60, label="landscape open android=\{android}")
+    debug_assert(opened.length() >= 8, "landscape open drew frames: \{opened.length()}")
+    mobile_audit::assert_idle_quiet(t, ms=2000.0, label="landscape open at rest android=\{android}")
+    let (cx, cy, cw, ch) = card_rect(t)
+    let max_allowed = vh - safe_t - safe_b - 2.0 * mobile_tokens::menu_gap
+    debug_assert(cy >= safe_t + mobile_tokens::menu_gap - 0.5, "android=\{android}: card top inside safe area: \{cy}")
+    debug_assert(cy + ch <= vh - safe_b - mobile_tokens::menu_gap + 0.5, "android=\{android}: card bottom inside safe area: \{cy + ch} <= \{vh - safe_b - mobile_tokens::menu_gap}")
+    debug_assert(ch <= max_allowed + 0.5, "android=\{android}: card height capped: \{ch} <= \{max_allowed}")
+    debug_assert(t.scroll_faults().length() == 0, "android=\{android}: zero scroll_faults: \{t.scroll_faults().join("; ")}")
+    mobile_audit::assert_mobile_native(t, label="landscape menu android=\{android}", android=android)
+    // Before scrolling, the last item sits past the card's bottom.
+    let last_before = t.all(view::Role::MenuItem, label="Remove download")[0].rect
+    debug_assert(last_before.1 + last_before.3 > cy + ch + 10.0, "android=\{android}: last item starts below card bottom: \{last_before.1 + last_before.3} vs \{cy + ch}")
+    // Drag upward inside the card to scroll to the bottom; must NOT fire `on_press` on any item.
+    let drag_x = cx + cw / 2.0
+    let drag_y0 = cy + ch - 24.0
+    menu_test_drag_up(t, drag_x, drag_y0, 220.0, 12)
+    menu_test_drag_up(t, drag_x, drag_y0, 220.0, 12)
+    debug_assert(log.length() == 0 && is_open(host), "android=\{android}: dragging to scroll never fires on_press or closes menu: \{log.join(", ")}")
+    debug_assert(t.scroll_faults().length() == 0, "android=\{android}: zero scroll_faults after scroll")
+    let last_after = t.all(view::Role::MenuItem, label="Remove download")[0].rect
+    debug_assert(last_after.1 >= cy - 0.5 && last_after.1 + last_after.3 <= cy + ch + 0.5, "android=\{android}: last item scrolled into card: \{last_after.1}..\{last_after.1 + last_after.3} in \{cy}..\{cy + ch}")
+    // Tap the last item -> triggers `on_press` and closes with `laid == 0` and `idle_2s == 0`.
+    let tap_x = last_after.0 + last_after.2 / 2.0
+    let tap_y = last_after.1 + last_after.3 / 2.0
+    let closed = mobile_audit::assert_motion_composited(t, during=fn() { t.tap(tap_x, tap_y) }, frames=60, label="landscape close android=\{android}")
+    debug_assert(closed.length() >= menu_test_close_frames(), "landscape close drew frames: \{closed.length()}")
+    debug_assert(log == ["item-10"] && !is_open(host), "android=\{android}: tapped last item ran and closed: \{log.join(", ")}")
+    mobile_audit::assert_idle_quiet(t, ms=2000.0, label="landscape closed at rest android=\{android}")
+    t.dispose()
+  }
+}
+
+test "menu: MenuMorph (solid and glass) and Reduce Motion work with a scrollable 10-item menu in 800x360 landscape" {
+  for cfg in [(false, false), (true, false), (false, true)] {
+    let (glass, reduced) = cfg
+    let log : Array[String] = []
+    let host = MenuHost::new()
+    let trigger : signals::Ref[Option[view::View]] = ui::ref_new(None)
+    let t = ui::Tester::tree(fn(root : view::View) {
+      let _ = root.box(fn(p : view::View) -> Unit {
+        mobile_tokens::provide_theme(p, fn() { false })
+        mobile_tokens::provide_platform(p, mobile_tokens::MobilePlatform::Android)
+        mobile_tokens::provide_safe_area(p, 24.0, 24.0)
+        if glass {
+          mobile_tokens::provide_material(p, fn() { mobile_tokens::SurfaceMaterial::LiquidGlass })
+        }
+        let _ = p.fill().ground(view::Live::By(fn() { mobile_tokens::theme(p).canvas }))
+        let _ = p.box(fn(b : view::View) -> Unit {
+          let _ = b.over(view::Live::Is(true), edges=(None, Some(24.0), Some(16.0), None))
+          trigger.v = Some(
+            IconButton(b, icon="more-horizontal", label="More", on_press=fn() {
+              match trigger.v {
+                Some(v) => host.show(v, menu_test_long_items(log))
+                None => ()
+              }
+            }),
+          )
+        })
+        let _ = ContextMenu(p, host=host)
+      })
+    }, w=800.0, h=360.0, platform=2)
+    t.set_reduce_motion(reduced)
+    t.post("system", "{\"bars\":{\"top\":24,\"bottom\":24,\"left\":0,\"right\":0}}")
+    let _ = t.frames(4, ms=16.0)
+    let _ = mobile_audit::assert_motion_composited(t, during=fn() { t.click(view::Role::Button, label="More") }, frames=80, label="morph landscape open glass=\{glass} reduced=\{reduced}")
+    mobile_audit::assert_idle_quiet(t, ms=2000.0, label="morph landscape open rest glass=\{glass} reduced=\{reduced}")
+    let (cx, cy, cw, ch) = card_rect(t)
+    debug_assert(cy >= 24.0 - 0.5 && cy + ch <= 360.0 - 24.0 + 0.5, "glass=\{glass} reduced=\{reduced}: inside safe area: \{cy}..\{cy + ch}")
+    debug_assert(t.scroll_faults().length() == 0, "glass=\{glass} reduced=\{reduced}: zero scroll_faults")
+    let drag_x = cx + cw / 2.0
+    let drag_y0 = cy + ch - 24.0
+    menu_test_drag_up(t, drag_x, drag_y0, 220.0, 12)
+    menu_test_drag_up(t, drag_x, drag_y0, 220.0, 12)
+    debug_assert(log.length() == 0 && is_open(host), "glass=\{glass} reduced=\{reduced}: scroll did not fire on_press")
+    let last = t.all(view::Role::MenuItem, label="Remove download")[0].rect
+    debug_assert(last.1 >= cy - 0.5 && last.1 + last.3 <= cy + ch + 0.5, "glass=\{glass} reduced=\{reduced}: last item visible after scroll")
+    t.tap(last.0 + last.2 / 2.0, last.1 + last.3 / 2.0)
+    let _ = t.frames(60, ms=16.0)
+    debug_assert(log == ["item-10"] && !is_open(host), "glass=\{glass} reduced=\{reduced}: last item chosen and menu closed")
+    mobile_audit::assert_idle_quiet(t, ms=2000.0, label="morph landscape closed rest glass=\{glass} reduced=\{reduced}")
+    t.dispose()
+  }
+}

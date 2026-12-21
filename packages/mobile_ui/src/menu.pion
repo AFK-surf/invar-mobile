@@ -149,10 +149,10 @@ pub fn MenuHost::is_open(self : MenuHost) -> Bool {
   self.open.get()
 }
 
-///| How far (points) the farthest corner of a card of `items` at most `most` wide goes a unit of its scale's way, about
-///| the corner it grows from (`1 - menu_from_scale` of its diagonal), as its rows say it is tall: what its way lands by
-///| (`go_way`'s `reach`).
-fn menu_reach(items : Array[MenuItem], most : Double) -> Double {
+///| How far (points) the farthest corner of a card of `items` at most `most` wide and `most_h` tall goes a unit of its
+///| scale's way, about the corner it grows from (`1 - menu_from_scale` of its diagonal), as its rows say it is tall:
+///| what its way lands by (`go_way`'s `reach`).
+fn menu_reach(items : Array[MenuItem], most : Double, most_h : Double) -> Double {
   let w = if mobile_tokens::menu_max_w < most { mobile_tokens::menu_max_w } else { most }
   let mut h = 2.0 * mobile_tokens::menu_pad_y
   for i, it in items {
@@ -163,6 +163,9 @@ fn menu_reach(items : Array[MenuItem], most : Double) -> Double {
       h = h + mobile_tokens::menu_header_h
     }
     h = h + mobile_tokens::menu_row_h
+  }
+  if most_h > 0.0 && h > most_h {
+    h = most_h
   }
   (1.0 - mobile_tokens::menu_from_scale) * (w * w + h * h).sqrt()
 }
@@ -300,7 +303,13 @@ fn menu_up(m : view::View, host : MenuHost, mine : Int, layer : view::View) -> U
   // (kept in its layer's room, not the window's (a phone's frame in a wide browser window): its widest, and how it
   // lines up with what opened it, by which third of that room it stands in; standing by a box (`align_to`: a
   // composer centred on a wide stage), by which third of that box it stands in, so it lands on the box's edge)
-  let (room_x, _, room_w, _) = base_overlay_room(layer)
+  let (room_x, _, room_w, room_h) = base_overlay_room(layer)
+  let (ct, _, cf, _) = signals::untracked(fn() { m.clear() })
+  let st = signals::untracked(fn() { mobile_tokens::safe_top(layer) })
+  let sb = signals::untracked(fn() { mobile_tokens::safe_bottom(layer) })
+  let top_clear = if st > ct { st } else { ct }
+  let foot_clear = if sb > cf { sb } else { cf }
+  let most_h = room_h - top_clear - foot_clear - 2.0 * mobile_tokens::menu_gap
   let (along_x, along_w) = match host.align_to.v {
     Some(a) => {
       let (ax, _, aw, _) = signals::untracked(fn() { a.placed_window_now() })
@@ -318,7 +327,7 @@ fn menu_up(m : view::View, host : MenuHost, mine : Int, layer : view::View) -> U
   // card grows out of it as `menu_come` says)
   let gm = MenuMorph::new(m, host.from.v, radius=mobile_tokens::r_l, keep=host.keep.morph, long_press=host.long_press.v)
   // (its scale's way moves no colour: it lands as its card's far corner comes within half a device pixel)
-  let reach = menu_reach(host.items.v, room_w - 2.0 * mobile_tokens::menu_gap)
+  let reach = menu_reach(host.items.v, room_w - 2.0 * mobile_tokens::menu_gap, most_h)
   if gm.active {
     gm.open(m)
   } else {
@@ -416,6 +425,7 @@ fn menu_up(m : view::View, host : MenuHost, mine : Int, layer : view::View) -> U
     let _ = card
     .min_width(view::Live::Is(Some(if mobile_tokens::menu_w < most { mobile_tokens::menu_w } else { most })))
     .max_width(view::Live::Is(Some(if mobile_tokens::menu_max_w < most { mobile_tokens::menu_max_w } else { most })))
+    .max_height(view::Live::Is(if most_h > 0.0 { Some(most_h) } else { None }))
     .padding(view::Live::Is((mobile_tokens::menu_pad_x, mobile_tokens::menu_pad_y, mobile_tokens::menu_pad_x, mobile_tokens::menu_pad_y)))
     .clip()
     .says(view::Live::Is(Some(view::said(view::Role::Menu, label="Menu"))))
@@ -435,24 +445,26 @@ fn menu_up(m : view::View, host : MenuHost, mine : Int, layer : view::View) -> U
     for it in items {
       ticked = ticked || it.checked
     }
-    let _ = card.box(fn(col : view::View) -> Unit {
-      if gm.active {
-        // (carried with the morphing card, scaled to it, coming into focus: never cut by an edge standing still)
-        gm.bind_rows(col, card)
-      }
-      // (words, icons and rules inherit `card`'s single `group_alpha` with zero threshold cutoff: never an empty shell)
-      for i, it in items {
-        if MenuItem::ruled(items, i) {
-          menu_rule(col)
+    let _ = ui::scroll_box(card, scroll=view::Scroll::plain(), fill=false, fn(rows : view::View) -> Unit {
+      let _ = rows.box(fn(col : view::View) -> Unit {
+        if gm.active {
+          // (carried with the morphing card, scaled to it, coming into focus: never cut by an edge standing still)
+          gm.bind_rows(col, card)
         }
-        if it.header != "" {
-          menu_header(col, it.header, ticked)
+        // (words, icons and rules inherit `card`'s single `group_alpha` with zero threshold cutoff: never an empty shell)
+        for i, it in items {
+          if MenuItem::ruled(items, i) {
+            menu_rule(col)
+          }
+          if it.header != "" {
+            menu_header(col, it.header, ticked)
+          }
+          menu_row(col, it, ticked, fn() {
+            close()
+            (it.on_press)()
+          })
         }
-        menu_row(col, it, ticked, fn() {
-          close()
-          (it.on_press)()
-        })
-      }
+      })
     })
   })
 }
