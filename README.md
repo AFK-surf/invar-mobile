@@ -1,3 +1,20 @@
+> **Moved to [`AFK-surf/invar-component`](https://github.com/AFK-surf/invar-component)**
+>
+> This repository has been merged into **`AFK-surf/invar-component`** with full commit history preserved and is now archived read-only. All packages (`packages/mobile_tokens`, `packages/mobile_icon_pack`, `packages/mobile_ui`, `packages/mobile_pages`, `packages/mobile_audit`, `packages/mobile_shots`, `packages/mobile_films`, `packages/mobile_bench`) and docs (`docs/mobile/`, `skills/invar-mobile/`) now live there.
+>
+> - **Existing `rev` pins keep working**: archived repositories remain cloneable and fetchable by commit SHA.
+> - **New dependencies / upgrades**: switch the git URL to `https://github.com/AFK-surf/invar-component.git` (same `subdir` paths; full commit history is preserved):
+>
+> ```toml
+> [dependencies]
+> mobile_tokens = { git = "https://github.com/AFK-surf/invar-component.git", rev = "<sha>", subdir = "packages/mobile_tokens" }
+> mobile_ui = { git = "https://github.com/AFK-surf/invar-component.git", rev = "<sha>", subdir = "packages/mobile_ui" }
+> ```
+>
+> - **Playground**: <https://afk-surf.github.io/invar-component/#/mobile>
+
+---
+
 # invar-mobile
 
 Native-feeling mobile components for [Invar](https://github.com/AFK-surf/invar), for iOS and Android.
